@@ -1,0 +1,14 @@
+replicaCount: 1
+
+env:
+  NETSCANNER_OWN_NETWORK_CONFIRMED: "true"
+  NETSCANNER_FIREWALL_PROVIDER: "mock"
+  NETSCANNER_LOG_LEVEL: "DEBUG"
+  NETSCANNER_DISCOVERY_INTERVAL_SEC: "120"
+  NETSCANNER_EXPOSURE_INTERVAL_SEC: "600"
+
+apiToken: "dev-token-change-me"
+
+persistence:
+  enabled: true
+  size: 1Gi

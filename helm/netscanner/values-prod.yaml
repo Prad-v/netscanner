@@ -1,0 +1,29 @@
+replicaCount: 1
+
+env:
+  NETSCANNER_OWN_NETWORK_CONFIRMED: "false"
+  NETSCANNER_FIREWALL_PROVIDER: "opnsense"
+  NETSCANNER_LOG_LEVEL: "INFO"
+  NETSCANNER_DISCOVERY_INTERVAL_SEC: "300"
+  NETSCANNER_EXPOSURE_INTERVAL_SEC: "3600"
+  NETSCANNER_FIREWALL_VERIFY_TLS: "true"
+
+# Do not put real credentials here — inject via secret management.
+apiToken: ""
+firewallUrl: ""
+firewallApiKey: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+persistence:
+  enabled: true
+  size: 5Gi
+
+ingress:
+  enabled: false

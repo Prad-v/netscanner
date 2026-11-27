@@ -1,0 +1,407 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		09C57D43F44AA5FF876ACE2E /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4C896C46EC6EFBB1C7D20D1 /* KeychainStore.swift */; };
+		1A33E9700026B25495A6D442 /* ScanHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B817C32705461FD65746E7B /* ScanHistoryView.swift */; };
+		2ED594AC1C6A29C1838A09AA /* NetScannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B382C4FD135B68543CC9C7F /* NetScannerApp.swift */; };
+		3E8334149029B0A9A8D71CDD /* AgentConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 716454CB05AD68B01BCFD1E6 /* AgentConfig.swift */; };
+		5685D029DEDE502690F106D4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C7A2DEA146B65F9504992807 /* Assets.xcassets */; };
+		5D5DA0F64DFC32B2334DA65A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53C8FA29AEFCE56349230C18 /* SettingsView.swift */; };
+		5D60BDF70957EACB0575153E /* DeviceDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0629F800DC6C9E2C0687D03 /* DeviceDetailView.swift */; };
+		5E2F4D55F83C7B63A8A823B7 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3492D2BDA9192607D196D053 /* Theme.swift */; };
+		6C64FAA5C08CB66168D37E87 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE68A4D3D1AB986E2AC74CE8 /* RootView.swift */; };
+		76172C0F6F733D5363CF0020 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18136E204806F2F0E81306E3 /* APIClient.swift */; };
+		77A3BF545B7B656A51ECC127 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6C1AA51D441A12149001577 /* Models.swift */; };
+		78FD08C08E9C991F6F5CA775 /* GeneratedAgentConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9C2C5F3E79325841E6CA6D /* GeneratedAgentConfig.swift */; };
+		8DBE4489C252E5537B4532D6 /* DeviceListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63ADBCEE9AAE19DD912562A4 /* DeviceListView.swift */; };
+		8EF572306F3EDE039774DB95 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C77E6227E73E33ED51B99EBC /* LoginView.swift */; };
+		E5BADF1605197EBE6E151FAA /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F563ABAD9A432B4777592C5 /* AppState.swift */; };
+		EE03A1AE63355CA69F4423B5 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 018F9E70C9637D4821AB2BC0 /* DashboardView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		018F9E70C9637D4821AB2BC0 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		0B817C32705461FD65746E7B /* ScanHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanHistoryView.swift; sourceTree = "<group>"; };
+		18136E204806F2F0E81306E3 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		2C742AD8D99022B0AE7187C1 /* NetScanner.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = NetScanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2F563ABAD9A432B4777592C5 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		3492D2BDA9192607D196D053 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		4B382C4FD135B68543CC9C7F /* NetScannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetScannerApp.swift; sourceTree = "<group>"; };
+		53C8FA29AEFCE56349230C18 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		63ADBCEE9AAE19DD912562A4 /* DeviceListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceListView.swift; sourceTree = "<group>"; };
+		716454CB05AD68B01BCFD1E6 /* AgentConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentConfig.swift; sourceTree = "<group>"; };
+		834FAD474F243F349035FA8E /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
+		AA9C2C5F3E79325841E6CA6D /* GeneratedAgentConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratedAgentConfig.swift; sourceTree = "<group>"; };
+		C0629F800DC6C9E2C0687D03 /* DeviceDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceDetailView.swift; sourceTree = "<group>"; };
+		C4C896C46EC6EFBB1C7D20D1 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		C77E6227E73E33ED51B99EBC /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		C7A2DEA146B65F9504992807 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CE68A4D3D1AB986E2AC74CE8 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		D6C1AA51D441A12149001577 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1A5E33D48354E353F84B5AE7 /* NetScanner */ = {
+			isa = PBXGroup;
+			children = (
+				91E23C8E3E396F61527DB950 /* Generated */,
+				5645F93AF9F4A696601D7A33 /* Models */,
+				94010169B649B00BB50C6697 /* Services */,
+				C77A1D717748FE0932BD6888 /* Views */,
+				C7A2DEA146B65F9504992807 /* Assets.xcassets */,
+				4B382C4FD135B68543CC9C7F /* NetScannerApp.swift */,
+			);
+			path = NetScanner;
+			sourceTree = "<group>";
+		};
+		4D7655C401D299A78538BED8 = {
+			isa = PBXGroup;
+			children = (
+				1A5E33D48354E353F84B5AE7 /* NetScanner */,
+				99CCD419DA140444F8C56540 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5645F93AF9F4A696601D7A33 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				D6C1AA51D441A12149001577 /* Models.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		91E23C8E3E396F61527DB950 /* Generated */ = {
+			isa = PBXGroup;
+			children = (
+				834FAD474F243F349035FA8E /* .gitkeep */,
+				AA9C2C5F3E79325841E6CA6D /* GeneratedAgentConfig.swift */,
+			);
+			path = Generated;
+			sourceTree = "<group>";
+		};
+		94010169B649B00BB50C6697 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				716454CB05AD68B01BCFD1E6 /* AgentConfig.swift */,
+				18136E204806F2F0E81306E3 /* APIClient.swift */,
+				2F563ABAD9A432B4777592C5 /* AppState.swift */,
+				C4C896C46EC6EFBB1C7D20D1 /* KeychainStore.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		99CCD419DA140444F8C56540 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2C742AD8D99022B0AE7187C1 /* NetScanner.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C77A1D717748FE0932BD6888 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				018F9E70C9637D4821AB2BC0 /* DashboardView.swift */,
+				C0629F800DC6C9E2C0687D03 /* DeviceDetailView.swift */,
+				63ADBCEE9AAE19DD912562A4 /* DeviceListView.swift */,
+				C77E6227E73E33ED51B99EBC /* LoginView.swift */,
+				CE68A4D3D1AB986E2AC74CE8 /* RootView.swift */,
+				0B817C32705461FD65746E7B /* ScanHistoryView.swift */,
+				53C8FA29AEFCE56349230C18 /* SettingsView.swift */,
+				3492D2BDA9192607D196D053 /* Theme.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		9F277655907FF005EE4E1894 /* NetScanner */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 592B4120B28EF2EF242FF364 /* Build configuration list for PBXNativeTarget "NetScanner" */;
+			buildPhases = (
+				4F1280127630096AF8ADDD30 /* Sources */,
+				7A5F1F3594E148CDB6D4F8D2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NetScanner;
+			packageProductDependencies = (
+			);
+			productName = NetScanner;
+			productReference = 2C742AD8D99022B0AE7187C1 /* NetScanner.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		223A10D6E336D58F7EB2D468 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					9F277655907FF005EE4E1894 = {
+						DevelopmentTeam = "$(NETSCANNER_DEVELOPMENT_TEAM)";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = E515DD8236CEAB7ADCFFA3C4 /* Build configuration list for PBXProject "NetScanner" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 4D7655C401D299A78538BED8;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 99CCD419DA140444F8C56540 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				9F277655907FF005EE4E1894 /* NetScanner */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7A5F1F3594E148CDB6D4F8D2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5685D029DEDE502690F106D4 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4F1280127630096AF8ADDD30 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				76172C0F6F733D5363CF0020 /* APIClient.swift in Sources */,
+				3E8334149029B0A9A8D71CDD /* AgentConfig.swift in Sources */,
+				E5BADF1605197EBE6E151FAA /* AppState.swift in Sources */,
+				EE03A1AE63355CA69F4423B5 /* DashboardView.swift in Sources */,
+				5D60BDF70957EACB0575153E /* DeviceDetailView.swift in Sources */,
+				8DBE4489C252E5537B4532D6 /* DeviceListView.swift in Sources */,
+				78FD08C08E9C991F6F5CA775 /* GeneratedAgentConfig.swift in Sources */,
+				09C57D43F44AA5FF876ACE2E /* KeychainStore.swift in Sources */,
+				8EF572306F3EDE039774DB95 /* LoginView.swift in Sources */,
+				77A3BF545B7B656A51ECC127 /* Models.swift in Sources */,
+				2ED594AC1C6A29C1838A09AA /* NetScannerApp.swift in Sources */,
+				6C64FAA5C08CB66168D37E87 /* RootView.swift in Sources */,
+				1A33E9700026B25495A6D442 /* ScanHistoryView.swift in Sources */,
+				5D5DA0F64DFC32B2334DA65A /* SettingsView.swift in Sources */,
+				5E2F4D55F83C7B63A8A823B7 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		281C25B55A7BD08696E853B8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2D4A6A21ED06A67ABC67B5F4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(NETSCANNER_DEVELOPMENT_TEAM)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NetScanner/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kekaflow.netscanner;
+				SDKROOT = iphoneos;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		55BEC1AFCA1B96C91CD1946B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		92489CFE9FE0FB83CED1FA52 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(NETSCANNER_DEVELOPMENT_TEAM)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NetScanner/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kekaflow.netscanner;
+				SDKROOT = iphoneos;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		592B4120B28EF2EF242FF364 /* Build configuration list for PBXNativeTarget "NetScanner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2D4A6A21ED06A67ABC67B5F4 /* Debug */,
+				92489CFE9FE0FB83CED1FA52 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E515DD8236CEAB7ADCFFA3C4 /* Build configuration list for PBXProject "NetScanner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				55BEC1AFCA1B96C91CD1946B /* Debug */,
+				281C25B55A7BD08696E853B8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 223A10D6E336D58F7EB2D468 /* Project object */;
+}

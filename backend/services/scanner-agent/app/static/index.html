@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NetScanner — Home Network Visibility</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><span></span></div>
+      <div>
+        <h1>NetScanner</h1>
+        <p class="tag">Defensive visibility for networks you own</p>
+      </div>
+    </div>
+
+    <div class="top-meta">
+      <div class="live-chip" id="liveChip">
+        <span class="pulse"></span>
+        <span id="liveLabel">Standby</span>
+      </div>
+      <p class="network-meta" id="networkMeta">Detecting network…</p>
+    </div>
+
+    <div class="auth">
+      <label class="token-field">
+        <span>API token</span>
+        <input id="token" type="password" placeholder="X-API-Token" autocomplete="off" />
+      </label>
+      <button id="saveToken" type="button" class="secondary">Connect</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Views">
+    <button type="button" class="tab active" data-view="dashboard">Dashboard</button>
+    <button type="button" class="tab" data-view="scans">Scan history</button>
+    <button type="button" class="tab" data-view="settings">Settings</button>
+  </nav>
+
+  <section id="consentBanner" class="banner hidden">
+    <div>
+      <strong>Consent required</strong>
+      <p>Confirm you own or administer this Wi‑Fi before scanning.</p>
+    </div>
+    <div class="row">
+      <input id="subnetInput" type="text" placeholder="One or more CIDRs e.g. 192.168.1.0/24, 192.168.86.0/24" />
+      <button id="confirmConsent" type="button">I own this network</button>
+    </div>
+  </section>
+
+  <section id="alertBanner" class="banner alert-banner hidden">
+    <div>
+      <strong>Network alert</strong>
+      <span id="alertText"></span>
+    </div>
+    <button type="button" class="secondary" id="dismissAlert">Dismiss</button>
+  </section>
+
+  <section class="stats" id="stats">
+    <button type="button" class="stat" data-filter="all">
+      <span class="stat-value" id="statDevices">—</span>
+      <span class="stat-label">Devices</span>
+    </button>
+    <button type="button" class="stat" data-filter="online">
+      <span class="stat-value accent" id="statOnline">—</span>
+      <span class="stat-label">Online</span>
+    </button>
+    <button type="button" class="stat" data-filter="unknown">
+      <span class="stat-value warn" id="statUnknown">—</span>
+      <span class="stat-label">Unknown</span>
+    </button>
+    <button type="button" class="stat" data-filter="findings">
+      <span class="stat-value danger" id="statFindings">—</span>
+      <span class="stat-label">Findings</span>
+    </button>
+    <button type="button" class="stat" data-filter="exposures">
+      <span class="stat-value info" id="statExposures">—</span>
+      <span class="stat-label">High-risk ports</span>
+    </button>
+  </section>
+
+  <section class="actions" id="dashboardActions">
+    <div class="action-group">
+      <button id="runDiscovery" type="button">Discover</button>
+      <button id="runEnrich" type="button" class="secondary">Enrich</button>
+      <button id="runExposure" type="button" class="secondary">Exposure scan</button>
+    </div>
+    <div class="action-group">
+      <button id="exportJson" type="button" class="ghost">JSON</button>
+      <button id="exportCsv" type="button" class="ghost">CSV</button>
+      <button id="enableNotify" type="button" class="ghost">Alerts</button>
+      <button id="manualReload" type="button" class="ghost" title="Refresh">↻</button>
+    </div>
+  </section>
+
+  <main class="grid" id="view-dashboard">
+    <section class="wide devices-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Devices</h2>
+          <p class="muted" id="deviceCountLabel">Inventory</p>
+        </div>
+        <div class="filters">
+          <input id="deviceSearch" type="search" placeholder="Search name, IP, MAC, vendor…" />
+          <select id="filterStatus">
+            <option value="all">All status</option>
+            <option value="online">Online</option>
+            <option value="offline">Offline</option>
+            <option value="unknown">Unknown</option>
+            <option value="trusted">Trusted</option>
+          </select>
+          <select id="filterType">
+            <option value="all">All types</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="devicesTable">
+          <thead>
+            <tr>
+              <th>Host</th>
+              <th>Type</th>
+              <th>IP</th>
+              <th>MAC</th>
+              <th>Vendor</th>
+              <th>OS</th>
+              <th>Last seen</th>
+              <th>Risk</th>
+              <th>Flags</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="panel-head"><h2>Wi‑Fi checklist</h2></div>
+      <div id="wifiChecks" class="list"></div>
+    </section>
+
+    <section>
+      <div class="panel-head"><h2>Findings</h2></div>
+      <div id="findings" class="list"></div>
+    </section>
+
+    <section class="wide">
+      <div class="panel-head"><h2>Open exposures</h2></div>
+      <div class="table-wrap">
+        <table id="exposuresTable">
+          <thead>
+            <tr>
+              <th>Device</th><th>Port</th><th>Service</th><th>Severity</th><th>Hardening</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="wide">
+      <div class="panel-head"><h2>Recent events</h2></div>
+      <div id="events" class="timeline"></div>
+    </section>
+  </main>
+
+  <main id="view-scans" class="view-panel hidden">
+    <section class="panel-surface">
+      <div class="panel-head">
+        <div>
+          <h2>Scan history</h2>
+          <p class="muted">Persisted discovery, exposure, and ingest runs</p>
+        </div>
+        <button type="button" class="secondary" id="refreshScans">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table id="scansTable">
+          <thead>
+            <tr>
+              <th>Started</th>
+              <th>Type</th>
+              <th>Source</th>
+              <th>Subnet</th>
+              <th>Status</th>
+              <th>Devices</th>
+              <th>Details</th>
+              <th>Finished</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <main id="view-settings" class="view-panel hidden">
+    <section class="panel-surface">
+      <div class="panel-head">
+        <div>
+          <h2>Settings</h2>
+          <p class="muted">Stored in SQLite · env seeds on first boot</p>
+        </div>
+        <button type="button" id="saveSettings">Save changes</button>
+      </div>
+      <form id="settingsForm" class="settings-form" autocomplete="off">
+        <fieldset>
+          <legend>Network &amp; process</legend>
+          <label>Host <input name="host" type="text" /></label>
+          <label>Port <input name="port" type="number" min="1" max="65535" /></label>
+          <label>Data dir <input name="data_dir" type="text" /></label>
+          <label class="span-2">Subnets (comma-separated)
+            <input name="subnet" type="text" placeholder="192.168.1.0/24, 192.168.86.0/24" />
+          </label>
+          <p class="muted span-2" id="subnetsHint">Scan scope accepts multiple RFC1918 CIDRs.</p>
+          <label class="check"><input name="own_network_confirmed" type="checkbox" /> Own network confirmed</label>
+        </fieldset>
+        <fieldset>
+          <legend>Cadence</legend>
+          <label class="span-2">LAN scan / discovery interval (seconds)
+            <input name="discovery_interval_sec" type="number" min="30" max="86400" />
+          </label>
+          <p class="muted span-2" id="discoveryIntervalHint">Default 1800 = 30 minutes. Used by the agent scheduler and <code>make watch-discover</code>.</p>
+          <div class="span-2 preset-row" id="discoveryPresets">
+            <button type="button" class="secondary" data-discovery-sec="900">15 min</button>
+            <button type="button" class="secondary" data-discovery-sec="1800">30 min</button>
+            <button type="button" class="secondary" data-discovery-sec="3600">60 min</button>
+            <button type="button" class="secondary" data-discovery-sec="7200">2 hours</button>
+          </div>
+          <label>Exposure interval (sec) <input name="exposure_interval_sec" type="number" min="60" /></label>
+          <label>Monitor interval (sec) <input name="monitor_interval_sec" type="number" min="30" /></label>
+          <label>Exposure timeout (sec) <input name="exposure_timeout_sec" type="number" step="0.1" min="0.1" /></label>
+          <label>Exposure concurrency <input name="exposure_concurrency" type="number" min="1" max="256" /></label>
+        </fieldset>
+        <fieldset>
+          <legend>Firewall</legend>
+          <label>Provider
+            <select name="firewall_provider">
+              <option value="mock">mock</option>
+              <option value="opnsense">opnsense</option>
+              <option value="unifi">unifi</option>
+            </select>
+          </label>
+          <label>URL <input name="firewall_url" type="url" placeholder="https://…" /></label>
+          <label>API key <input name="firewall_api_key" type="password" placeholder="leave blank to keep" /></label>
+          <p class="muted" id="firewallKeyHint"></p>
+          <label class="check"><input name="firewall_verify_tls" type="checkbox" /> Verify TLS</label>
+        </fieldset>
+        <fieldset>
+          <legend>Retention &amp; logging</legend>
+          <label>History days <input name="history_days" type="number" min="1" /></label>
+          <label>Log level
+            <select name="log_level">
+              <option>DEBUG</option>
+              <option>INFO</option>
+              <option>WARNING</option>
+              <option>ERROR</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Enrichment probes</legend>
+          <p class="muted span-2">Toggle which fingerprints run during enrich / discovery. OUI vendor lookup always runs.</p>
+          <label class="check"><input name="probe_dns" type="checkbox" /> DNS reverse lookup</label>
+          <label class="check"><input name="probe_netbios" type="checkbox" /> NetBIOS name</label>
+          <label class="check"><input name="probe_http" type="checkbox" /> HTTP Server header</label>
+          <label class="check"><input name="probe_ssdp" type="checkbox" /> SSDP / UPnP</label>
+          <label class="check"><input name="probe_mdns" type="checkbox" /> mDNS / Bonjour</label>
+          <label class="check"><input name="probe_snmp" type="checkbox" /> SNMP sysDescr</label>
+          <label class="check"><input name="probe_smb" type="checkbox" /> SMB port 445 hint</label>
+        </fieldset>
+        <fieldset>
+          <legend>Demo / diagnostics</legend>
+          <label class="check"><input name="force_demo" type="checkbox" /> Force demo hosts</label>
+          <label class="check"><input name="skip_sweep" type="checkbox" /> Skip ping sweep</label>
+        </fieldset>
+      </form>
+      <p id="settingsMsg" class="muted"></p>
+    </section>
+  </main>
+
+  <aside id="detailDrawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-backdrop" id="closeDetailBackdrop"></div>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="detail-head">
+        <div>
+          <p class="eyebrow">Device</p>
+          <h2 id="detailTitle">Device</h2>
+        </div>
+        <button type="button" class="secondary" id="closeDetail">Close</button>
+      </div>
+      <div id="detailBody" class="detail-body"></div>
+    </div>
+  </aside>
+
+  <div id="toastHost" class="toast-host" aria-live="polite"></div>
+
+  <footer>
+    <p>Own-network only · OUI / mDNS / UPnP / NetBIOS / HTTP · No exploit tooling</p>
+  </footer>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

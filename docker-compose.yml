@@ -1,0 +1,57 @@
+services:
+  scanner-agent:
+    build:
+      context: .
+      dockerfile: backend/services/scanner-agent/Dockerfile
+      target: runtime
+    image: netscanner/scanner-agent:local
+    container_name: netscanner-agent
+    env_file:
+      - .env
+      - .env.runtime
+    environment:
+      NETSCANNER_DATA_DIR: /data
+      NETSCANNER_HOST: 0.0.0.0
+      NETSCANNER_PORT: "8080"
+    ports:
+      - "18080:8080"
+    volumes:
+      - scanner-data:/data
+      - ./backend/services/scanner-agent/app:/app/app:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  docs-site:
+    image: nginx:1.27-alpine
+    container_name: netscanner-docs
+    ports:
+      - "8088:80"
+    volumes:
+      - ./static:/usr/share/nginx/html:ro
+    restart: unless-stopped
+
+  test:
+    build:
+      context: .
+      dockerfile: backend/services/scanner-agent/Dockerfile
+      target: test
+    image: netscanner/scanner-agent:test
+    container_name: netscanner-test
+    environment:
+      NETSCANNER_API_TOKEN: test-token
+      NETSCANNER_OWN_NETWORK_CONFIRMED: "true"
+      NETSCANNER_DATA_DIR: /tmp/netscanner-test
+      NETSCANNER_FIREWALL_PROVIDER: mock
+      NETSCANNER_SUBNET: 10.255.0.0/24
+      NETSCANNER_FORCE_DEMO: "true"
+      NETSCANNER_SKIP_SWEEP: "true"
+    command: ["pytest", "-q", "/app/tests", "-p", "no:cacheprovider"]
+    profiles:
+      - test
+
+volumes:
+  scanner-data:

@@ -1,0 +1,11 @@
+# Linux / Raspberry Pi always-on agent with host networking (real ARP/LAN visibility).
+# Usage: docker compose -f docker-compose.yml -f docker-compose.host.yml up -d scanner-agent
+services:
+  scanner-agent:
+    network_mode: host
+    ports: []
+    environment:
+      NETSCANNER_HOST: 0.0.0.0
+      NETSCANNER_PORT: "8080"
+    # On Linux host network, publish is implicit on 8080.
+    # Pair with: make watch-discover  OR a systemd timer calling scripts/host-discover.sh

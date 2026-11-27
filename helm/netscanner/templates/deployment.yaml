@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "netscanner.fullname" . }}
+  labels:
+    {{- include "netscanner.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "netscanner.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "netscanner.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: scanner-agent
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+          env:
+            {{- range $key, $value := .Values.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+            - name: NETSCANNER_DATA_DIR
+              value: /data
+            - name: NETSCANNER_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "netscanner.fullname" . }}
+                  key: api-token
+            - name: NETSCANNER_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "netscanner.fullname" . }}
+                  key: jwt-secret
+            - name: NETSCANNER_FIREWALL_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "netscanner.fullname" . }}
+                  key: firewall-url
+            - name: NETSCANNER_FIREWALL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "netscanner.fullname" . }}
+                  key: firewall-api-key
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "netscanner.fullname" . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}

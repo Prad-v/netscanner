@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "NetScanner",
+    "slug": "netscanner-companion",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kekaflow.netscanner",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "NetScanner connects to your home scanner agent on the local Wi‑Fi.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "android": {
+      "package": "com.kekaflow.netscanner",
+      "usesCleartextTraffic": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "local-dev-only"
+      }
+    }
+  }
+}

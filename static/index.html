@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NetScanner — User Guide</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">Home network safety</p>
+    <h1>NetScanner</h1>
+    <p class="lede">See every device on your Wi‑Fi, spot risky open services, and push blocks to your own firewall — without offensive tooling.</p>
+    <div class="cta">
+      <a class="btn" href="#guide">Read the guide</a>
+      <a class="btn ghost" href="#changelog">Changelog</a>
+    </div>
+  </header>
+
+  <main>
+    <section id="features">
+      <h2>Features</h2>
+      <ul class="features">
+        <li><strong>Discover</strong> phones, IoT, NAS, and guests on your LAN</li>
+        <li><strong>Inventory</strong> exposed services with hardening hints</li>
+        <li><strong>Track</strong> joins, leaves, and newly opened ports</li>
+        <li><strong>Firewall</strong> propose/confirm blocks via mock, OPNsense, or UniFi adapters</li>
+        <li><strong>Companions</strong> iOS/Android clients talk to your home agent API</li>
+      </ul>
+    </section>
+
+    <section id="guide">
+      <h2>User guide</h2>
+      <ol>
+        <li>Copy <code>.env.example</code> → <code>.env</code> and set a strong API token.</li>
+        <li>On a laptop: <code>make local</code> — dashboard at <code>http://localhost:18080</code>.</li>
+        <li>On a Raspberry Pi (always-on): <code>make deploy-pi</code> from your Mac — dashboard at <code>http://&lt;pi-ip&gt;:8080</code>.</li>
+        <li>On iPhone: <code>make device</code> (build + install native app), <code>make ios</code> (Xcode), <code>make expo</code> (Expo Go), or Safari to the printed LAN URL.</li>
+        <li>Paste the API token if not auto-filled — the companion exchanges it for a JWT session.</li>
+        <li>Open <strong>Settings</strong> to edit subnet, scan cadence, enrichment probes, and firewall options (stored in SQLite).</li>
+        <li>Confirm you own the network and set your subnet if needed.</li>
+        <li>Run discovery, then exposure inventory. Label trusted devices.</li>
+        <li>Set scan cadence in <strong>Settings</strong> (default 30 minutes) or <code>NETSCANNER_DISCOVERY_INTERVAL_SEC</code>.</li>
+        <li>Rename devices, filter the list, and use Ping / Traceroute / Wake-on-LAN or Export JSON/CSV.</li>
+        <li>Optional: set <code>NETSCANNER_NOTIFY_WEBHOOK_URL</code> for join/leave alerts.</li>
+        <li>For unknown or risky devices, use <em>Block IP</em>, Quarantine, or Pause (requires confirm).</li>
+      </ol>
+      <p>Full docs live in the repo under <code>docs/</code> (architecture, API, security, troubleshooting).</p>
+    </section>
+
+    <section id="safety">
+      <h2>Safety boundaries</h2>
+      <p>NetScanner only targets RFC1918 private ranges, requires ownership consent, and never ships exploit payloads. Use it on networks you administer.</p>
+    </section>
+
+    <section id="changelog">
+      <h2>Changelog</h2>
+      <article>
+        <h3>0.1.0</h3>
+        <ul>
+          <li>Initial scanner agent with discovery, exposure inventory, findings, and events</li>
+          <li>Web dashboard + REST API for mobile companions</li>
+          <li>Firewall adapters: mock, OPNsense, UniFi</li>
+          <li>Docker Compose, Helm chart, CI test pipeline</li>
+          <li><code>make local</code> / <code>make device</code> for laptop + iPhone companion</li>
+          <li>Fing-like enrichment: OUI vendor, device type, OS guess, mDNS/UPnP/NetBIOS/HTTP</li>
+          <li>Host Bonjour browse, ping/traceroute/WoL tools, CSV/JSON export</li>
+          <li>DHCP hostnames, custom display names + filters, join/leave webhook &amp; browser alerts</li>
+          <li>UniFi/OPNsense quarantine &amp; pause actions; native Expo companion list</li>
+          <li>Presence history strip, last-scan health, Wi‑Fi checklist, owner field</li>
+          <li>Router inventory sync, SNMP/SMB soft probes, <code>make watch-discover</code> / Pi host mode</li>
+          <li><code>make deploy-pi</code> — arm64 image build on Mac + Docker Compose deploy to Raspberry Pi</li>
+          <li>SQLite-backed Settings page + scan history (<code>app_settings</code>, <code>scan_runs</code>)</li>
+          <li>Redesigned dashboard UX: live chip, metric filters, device drawer, toasts, motion</li>
+          <li>Multi-subnet scan scope (comma-separated RFC1918 CIDRs)</li>
+          <li>Configurable enrichment probes (DNS, NetBIOS, HTTP, SSDP, mDNS, SNMP, SMB)</li>
+          <li>JWT auth for mobile: <code>/api/v1/auth/token</code> + <code>/refresh</code>, Bearer on API routes</li>
+          <li>Native SwiftUI iOS companion — <code>make device</code> builds and installs on a connected iPhone</li>
+          <li>Mobile dashboard parity + backend connectivity probe (<code>/health</code> + authenticated <code>/health-auth</code>)</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <p>NetScanner · defensive home visibility</p>
+  </footer>
+</body>
+</html>

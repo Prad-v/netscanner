@@ -1,0 +1,47 @@
+image:
+  repository: netscanner/scanner-agent
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 8080
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+env:
+  NETSCANNER_HOST: "0.0.0.0"
+  NETSCANNER_PORT: "8080"
+  NETSCANNER_OWN_NETWORK_CONFIRMED: "false"
+  NETSCANNER_FIREWALL_PROVIDER: "mock"
+  NETSCANNER_LOG_LEVEL: "INFO"
+  NETSCANNER_SUBNET: ""
+  NETSCANNER_JWT_ENABLED: "true"
+  NETSCANNER_JWT_ISSUER: "netscanner"
+  NETSCANNER_JWT_ACCESS_TTL_SEC: "3600"
+  NETSCANNER_JWT_REFRESH_TTL_SEC: "2592000"
+
+# Secrets should be supplied via sealed-secret / external secret in production.
+apiToken: ""
+jwtSecret: ""
+firewallUrl: ""
+firewallApiKey: ""
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""
+
+ingress:
+  enabled: false
+  className: ""
+  hosts: []
+  tls: []

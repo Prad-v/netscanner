@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create env file
+        run: |
+          cp .env.example .env
+          sed -i 's/change-me-to-a-long-random-token/test-token/' .env
+          sed -i 's/NETSCANNER_OWN_NETWORK_CONFIRMED=false/NETSCANNER_OWN_NETWORK_CONFIRMED=true/' .env
+
+      - name: Build and run tests in Docker
+        run: docker compose --profile test run --rm --no-deps test
+
+      - name: Build runtime images
+        run: docker compose build scanner-agent
+
+  helm-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+      - name: Lint chart
+        run: helm lint helm/netscanner
+      - name: Template chart
+        run: helm template netscanner helm/netscanner -f helm/netscanner/values-dev.yaml >/dev/null
+
+  version-bump:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [test, helm-lint]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Bump Helm chart patch version
+        run: |
+          set -euo pipefail
+          chart="helm/netscanner/Chart.yaml"
+          current=$(grep '^version:' "$chart" | awk '{print $2}')
+          IFS=. read -r major minor patch <<<"$current"
+          new="${major}.${minor}.$((patch + 1))"
+          sed -i "s/^version: .*/version: ${new}/" "$chart"
+          # Keep app image tag aligned with chart appVersion patch bump
+          app=$(grep '^appVersion:' "$chart" | awk '{print $2}' | tr -d '"')
+          IFS=. read -r a_major a_minor a_patch <<<"$app"
+          new_app="${a_major}.${a_minor}.$((a_patch + 1))"
+          sed -i "s/^appVersion: .*/appVersion: \"${new_app}\"/" "$chart"
+          sed -i "s/tag: .*/tag: \"${new_app}\"/" helm/netscanner/values.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add helm/netscanner/Chart.yaml helm/netscanner/values.yaml
+          if git diff --staged --quiet; then
+            echo "No version changes"
+          else
+            git commit -m "chore(helm): bump chart to ${new} (app ${new_app})"
+            git push
+          fi

@@ -1,0 +1,393 @@
+import Foundation
+
+struct Overview: Codable, Equatable {
+    var deviceCount: Int
+    var onlineCount: Int
+    var unknownCount: Int
+    var openFindings: Int
+    var highRiskExposures: Int
+    var subnet: String?
+    var subnets: [String]?
+    var localIp: String?
+    var scanMode: String?
+    var scanningEnabled: Bool
+    var firewallProvider: String
+    var lastScanAt: String?
+    var lastScanSource: String?
+    var lastScanCount: Int?
+    var lastScanSubnet: String?
+    var wifiSsid: String?
+    var discoveryIntervalSec: Int?
+    var probesEnabled: Int?
+    var probesTotal: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case deviceCount = "device_count"
+        case onlineCount = "online_count"
+        case unknownCount = "unknown_count"
+        case openFindings = "open_findings"
+        case highRiskExposures = "high_risk_exposures"
+        case subnet, subnets
+        case localIp = "local_ip"
+        case scanMode = "scan_mode"
+        case scanningEnabled = "scanning_enabled"
+        case firewallProvider = "firewall_provider"
+        case lastScanAt = "last_scan_at"
+        case lastScanSource = "last_scan_source"
+        case lastScanCount = "last_scan_count"
+        case lastScanSubnet = "last_scan_subnet"
+        case wifiSsid = "wifi_ssid"
+        case discoveryIntervalSec = "discovery_interval_sec"
+        case probesEnabled = "probes_enabled"
+        case probesTotal = "probes_total"
+    }
+}
+
+struct Device: Codable, Identifiable, Equatable {
+    var id: Int
+    var mac: String
+    var ip: String
+    var hostname: String?
+    var displayName: String?
+    var owner: String?
+    var vendor: String?
+    var brand: String?
+    var model: String?
+    var deviceType: String?
+    var osGuess: String?
+    var protocols: String?
+    var isKnown: Bool
+    var isTrusted: Bool
+    var notes: String?
+    var firstSeen: String
+    var lastSeen: String
+    var online: Bool
+    var riskScore: Double
+
+    enum CodingKeys: String, CodingKey {
+        case id, mac, ip, hostname, owner, vendor, brand, model, notes, online, protocols
+        case displayName = "display_name"
+        case deviceType = "device_type"
+        case osGuess = "os_guess"
+        case isKnown = "is_known"
+        case isTrusted = "is_trusted"
+        case firstSeen = "first_seen"
+        case lastSeen = "last_seen"
+        case riskScore = "risk_score"
+    }
+
+    var label: String {
+        if let displayName, !displayName.isEmpty { return displayName }
+        if let hostname, !hostname.isEmpty { return hostname }
+        return ip
+    }
+}
+
+struct PresencePoint: Codable, Identifiable, Equatable {
+    var bucketHour: String
+    var online: Bool
+    var samples: Int
+    var id: String { bucketHour }
+
+    enum CodingKeys: String, CodingKey {
+        case bucketHour = "bucket_hour"
+        case online, samples
+    }
+}
+
+struct DeviceDetail: Codable, Identifiable, Equatable {
+    var id: Int
+    var mac: String
+    var ip: String
+    var hostname: String?
+    var displayName: String?
+    var owner: String?
+    var vendor: String?
+    var brand: String?
+    var model: String?
+    var deviceType: String?
+    var osGuess: String?
+    var protocols: String?
+    var isKnown: Bool
+    var isTrusted: Bool
+    var notes: String?
+    var firstSeen: String
+    var lastSeen: String
+    var online: Bool
+    var riskScore: Double
+    var exposures: [Exposure]?
+    var recentEvents: [DeviceEvent]?
+    var presence: [PresencePoint]?
+
+    enum CodingKeys: String, CodingKey {
+        case id, mac, ip, hostname, owner, vendor, brand, model, notes, online, protocols
+        case displayName = "display_name"
+        case deviceType = "device_type"
+        case osGuess = "os_guess"
+        case isKnown = "is_known"
+        case isTrusted = "is_trusted"
+        case firstSeen = "first_seen"
+        case lastSeen = "last_seen"
+        case riskScore = "risk_score"
+        case exposures, presence
+        case recentEvents = "recent_events"
+    }
+
+    var label: String {
+        if let displayName, !displayName.isEmpty { return displayName }
+        if let hostname, !hostname.isEmpty { return hostname }
+        return ip
+    }
+
+    var asDevice: Device {
+        Device(
+            id: id, mac: mac, ip: ip, hostname: hostname, displayName: displayName,
+            owner: owner, vendor: vendor, brand: brand, model: model, deviceType: deviceType,
+            osGuess: osGuess, protocols: protocols, isKnown: isKnown, isTrusted: isTrusted,
+            notes: notes, firstSeen: firstSeen, lastSeen: lastSeen, online: online, riskScore: riskScore
+        )
+    }
+}
+
+struct Exposure: Codable, Identifiable, Equatable {
+    var id: Int
+    var deviceId: Int
+    var port: Int
+    var protocolName: String
+    var serviceName: String?
+    var severity: String
+    var expected: Bool
+    var hardeningHint: String?
+    var firstSeen: String
+    var lastSeen: String
+    var open: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, port, severity, expected, open
+        case deviceId = "device_id"
+        case protocolName = "protocol"
+        case serviceName = "service_name"
+        case hardeningHint = "hardening_hint"
+        case firstSeen = "first_seen"
+        case lastSeen = "last_seen"
+    }
+}
+
+struct Finding: Codable, Identifiable, Equatable {
+    var id: Int
+    var deviceId: Int?
+    var title: String
+    var detail: String
+    var severity: String
+    var recommendedAction: String?
+    var status: String
+    var createdAt: String
+    var updatedAt: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, detail, severity, status
+        case deviceId = "device_id"
+        case recommendedAction = "recommended_action"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+}
+
+struct DeviceEvent: Codable, Identifiable, Equatable {
+    var id: Int
+    var deviceId: Int?
+    var eventType: String
+    var message: String
+    var severity: String
+    var createdAt: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, message, severity
+        case deviceId = "device_id"
+        case eventType = "event_type"
+        case createdAt = "created_at"
+    }
+}
+
+struct WifiCheck: Codable, Identifiable, Equatable {
+    var id: String
+    var title: String
+    var status: String
+    var detail: String
+    var action: String
+}
+
+struct WifiChecklist: Codable, Equatable {
+    var ssid: String?
+    var checks: [WifiCheck]
+}
+
+struct ScanRun: Codable, Identifiable, Equatable {
+    var id: Int
+    var scanType: String
+    var source: String
+    var subnet: String?
+    var status: String
+    var deviceCount: Int
+    var detailJson: String?
+    var errorMessage: String?
+    var startedAt: String
+    var finishedAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, source, subnet, status
+        case scanType = "scan_type"
+        case deviceCount = "device_count"
+        case detailJson = "detail_json"
+        case errorMessage = "error_message"
+        case startedAt = "started_at"
+        case finishedAt = "finished_at"
+    }
+}
+
+struct ScanTrigger: Codable {
+    var started: Bool
+    var message: String
+}
+
+struct ToolResult: Codable {
+    var ok: Bool
+    var tool: String
+    var target: String
+    var output: String
+    var summary: String
+}
+
+struct ConsentStatus: Codable {
+    var ownNetworkConfirmed: Bool
+    var confirmedAt: String?
+    var subnetScope: String?
+    var scanningEnabled: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case ownNetworkConfirmed = "own_network_confirmed"
+        case confirmedAt = "confirmed_at"
+        case subnetScope = "subnet_scope"
+        case scanningEnabled = "scanning_enabled"
+    }
+}
+
+struct AppSettings: Codable, Equatable {
+    var host: String
+    var port: Int
+    var dataDir: String
+    var subnet: String
+    var subnets: [String]?
+    var ownNetworkConfirmed: Bool
+    var discoveryIntervalSec: Int
+    var exposureIntervalSec: Int
+    var monitorIntervalSec: Int
+    var exposureTimeoutSec: Double
+    var exposureConcurrency: Int
+    var firewallProvider: String
+    var firewallUrl: String
+    var firewallApiKey: String?
+    var firewallApiKeySet: Bool?
+    var firewallApiKeyHint: String?
+    var firewallVerifyTls: Bool
+    var historyDays: Int
+    var logLevel: String
+    var forceDemo: Bool
+    var skipSweep: Bool
+    var probeDns: Bool
+    var probeNetbios: Bool
+    var probeHttp: Bool
+    var probeSsdp: Bool
+    var probeMdns: Bool
+    var probeSnmp: Bool
+    var probeSmb: Bool
+    var updatedAt: String?
+    var restartRequiredFields: [String]?
+
+    enum CodingKeys: String, CodingKey {
+        case host, port, subnet, subnets
+        case dataDir = "data_dir"
+        case ownNetworkConfirmed = "own_network_confirmed"
+        case discoveryIntervalSec = "discovery_interval_sec"
+        case exposureIntervalSec = "exposure_interval_sec"
+        case monitorIntervalSec = "monitor_interval_sec"
+        case exposureTimeoutSec = "exposure_timeout_sec"
+        case exposureConcurrency = "exposure_concurrency"
+        case firewallProvider = "firewall_provider"
+        case firewallUrl = "firewall_url"
+        case firewallApiKey = "firewall_api_key"
+        case firewallApiKeySet = "firewall_api_key_set"
+        case firewallApiKeyHint = "firewall_api_key_hint"
+        case firewallVerifyTls = "firewall_verify_tls"
+        case historyDays = "history_days"
+        case logLevel = "log_level"
+        case forceDemo = "force_demo"
+        case skipSweep = "skip_sweep"
+        case probeDns = "probe_dns"
+        case probeNetbios = "probe_netbios"
+        case probeHttp = "probe_http"
+        case probeSsdp = "probe_ssdp"
+        case probeMdns = "probe_mdns"
+        case probeSnmp = "probe_snmp"
+        case probeSmb = "probe_smb"
+        case updatedAt = "updated_at"
+        case restartRequiredFields = "restart_required_fields"
+    }
+}
+
+struct AppSettingsSave: Codable {
+    var settings: AppSettings
+    var restartRequired: [String]?
+    var message: String
+
+    enum CodingKeys: String, CodingKey {
+        case settings, message
+        case restartRequired = "restart_required"
+    }
+}
+
+struct FirewallActionResult: Codable {
+    var id: Int?
+    var status: String?
+    var action: String?
+    var target: String?
+}
+
+struct ConnectivityReport: Equatable {
+    var agentReachable: Bool
+    var agentVersion: String?
+    var authOk: Bool
+    var jwtEnabled: Bool?
+    var latencyMs: Int?
+    var detail: String
+    var checkedAt: Date
+
+    var isHealthy: Bool { agentReachable && authOk }
+}
+
+struct CompanionCache: Codable {
+    var overview: Overview?
+    var devices: [Device]
+    var findings: [Finding]
+    var events: [DeviceEvent]
+    var exposures: [Exposure]
+    var wifi: WifiChecklist?
+    var scans: [ScanRun]
+    var savedAt: String
+}
+
+struct HealthPayload: Codable {
+    var status: String?
+    var service: String?
+    var version: String?
+}
+
+struct AuthHealthPayload: Codable {
+    var jwtEnabled: Bool?
+    var status: String?
+
+    enum CodingKeys: String, CodingKey {
+        case status
+        case jwtEnabled = "jwt_enabled"
+    }
+}
