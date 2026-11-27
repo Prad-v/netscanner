@@ -31,6 +31,9 @@ class Device(Base):
     is_trusted: Mapped[bool] = mapped_column(Boolean, default=False)
     alert_muted: Mapped[bool] = mapped_column(Boolean, default=False)
     identity_confidence: Mapped[float] = mapped_column(Float, default=1.0)
+    anomaly_score: Mapped[float] = mapped_column(Float, default=0.0)
+    baseline_ports_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    baseline_captured_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     first_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -252,3 +255,40 @@ class ScanRun(Base):
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class AccessPoint(Base):
+    """Own Wi‑Fi access points (typically from UniFi controller inventory)."""
+
+    __tablename__ = "access_points"
+    __table_args__ = (UniqueConstraint("ap_id", name="uq_access_point_ap_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    ap_id: Mapped[str] = mapped_column(String(128), index=True)
+    name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    mac: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    adopted: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    state: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    clients: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    radios_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source: Mapped[str] = mapped_column(String(32), default="unifi")
+    first_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class WifiSignalSample(Base):
+    """Per-device wireless signal / roam samples from router inventory."""
+
+    __tablename__ = "wifi_signal_samples"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    sampled_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    signal: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ssid: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    ap: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    channel: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    band: Mapped[str | None] = mapped_column(String(16), nullable=True)

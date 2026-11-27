@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 def _enrichment_from_info(info: dict, source: str) -> str | None:
     notes: dict[str, str] = {"router_source": source}
-    for key in ("ssid", "ap", "wired", "signal", "router_client_id"):
+    for key in ("ssid", "ap", "wired", "signal", "router_client_id", "channel", "band"):
         if info.get(key):
             notes[key if key != "wired" else "link"] = (
                 ("wired" if info.get("wired") == "1" else "wireless") if key == "wired" else info[key]

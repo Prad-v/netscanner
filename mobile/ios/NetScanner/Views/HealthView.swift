@@ -29,6 +29,9 @@ struct HealthView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("WAN").font(.subheadline.weight(.bold)).foregroundStyle(Theme.text)
                             Text(wanLine(o)).font(.caption).foregroundStyle(Theme.muted)
+                            Text("IDS · anomaly ≥40: \(o.highAnomalyCount ?? 0) · open IDS findings: \(o.idsOpenFindings ?? 0)")
+                                .font(.caption)
+                                .foregroundStyle(Theme.muted)
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)

@@ -21,11 +21,14 @@
     <section id="features">
       <h2>Features</h2>
       <ul class="features">
+        <li><strong>Home insights</strong> network pulse, needs-attention, recent activity, and Wi‑Fi/WAN snapshot</li>
         <li><strong>Discover</strong> phones, IoT, NAS, and guests on your LAN</li>
         <li><strong>Inventory</strong> exposed services with hardening hints</li>
         <li><strong>Track</strong> joins, leaves, and newly opened ports</li>
         <li><strong>Firewall</strong> propose/confirm blocks via mock, OPNsense, or UniFi adapters</li>
         <li><strong>Companions</strong> iOS/Android clients talk to your home agent API</li>
+        <li><strong>IDS-lite</strong> port drift on trusted devices, ARP conflicts, DHCP/DNS anomalies</li>
+        <li><strong>Wireless</strong> live SSID/security, AP inventory, signal history, unknown Wi‑Fi client alerts</li>
       </ul>
     </section>
 
@@ -37,11 +40,13 @@
         <li>On a Raspberry Pi (always-on): <code>make deploy-pi</code> from your Mac — dashboard at <code>http://&lt;pi-ip&gt;:8080</code>.</li>
         <li>On iPhone: <code>make device</code> (build + install native app), <code>make ios</code> (Xcode), <code>make expo</code> (Expo Go), or Safari to the printed LAN URL.</li>
         <li>Paste the API token if not auto-filled — the companion exchanges it for a JWT session.</li>
-        <li>Open <strong>Settings</strong> to edit subnet, cadence, enrichment probes, alerts, and firewall options (stored in SQLite).</li>
+        <li>Open <strong>Settings</strong> and use the section tabs (Network, Cadence, Firewall, Retention, Probes, Alerts, Demo, Users) to edit options stored in SQLite.</li>
         <li>Use <strong>Trust / Guest / Block</strong> on unknown devices; check <strong>Health</strong> and <strong>Timeline</strong> views.</li>
+        <li>Open <strong>Wi‑Fi &amp; wireless</strong> for live association, access points, and the hardening checklist. Set guest/expected SSIDs in <code>.env</code> when useful.</li>
+        <li>After exposure inventory, run <strong>IDS check</strong> (or wait for the monitor pass) to surface port drift and ARP/DNS signals. Capture baselines when trusting devices. The same controls exist on the web dashboard, iOS app, and Expo companion.</li>
         <li>Confirm you own the network and set your subnet if needed.</li>
         <li>Run discovery, then exposure inventory. Label trusted devices.</li>
-        <li>Set scan cadence in <strong>Settings</strong> (default 30 minutes) or <code>NETSCANNER_DISCOVERY_INTERVAL_SEC</code>.</li>
+        <li>Set scan cadence in <strong>Settings → Cadence</strong> (default 30 minutes) or <code>NETSCANNER_DISCOVERY_INTERVAL_SEC</code>.</li>
         <li>Rename devices, filter the list, and use Ping / Traceroute / Wake-on-LAN or Export JSON/CSV.</li>
         <li>Optional: set <code>NETSCANNER_NOTIFY_WEBHOOK_URL</code> for join/leave alerts.</li>
         <li>For unknown or risky devices, use <em>Block IP</em>, Quarantine, or Pause (requires confirm).</li>
@@ -77,6 +82,7 @@
           <li>Router inventory sync, SNMP/SMB soft probes, <code>make watch-discover</code> / Pi host mode</li>
           <li><code>make deploy-pi</code> — arm64 image build on Mac + Docker Compose deploy to Raspberry Pi</li>
           <li>SQLite-backed Settings page + scan history (<code>app_settings</code>, <code>scan_runs</code>)</li>
+          <li>Multi-tab Settings UI (Network, Cadence, Firewall, Retention, Probes, Alerts, Demo, Users)</li>
           <li>Redesigned dashboard UX: live chip, metric filters, device drawer, toasts, motion</li>
           <li>Multi-subnet scan scope (comma-separated RFC1918 CIDRs)</li>
           <li>Configurable enrichment probes (DNS, NetBIOS, HTTP, SSDP, mDNS, SNMP, SMB)</li>
@@ -88,6 +94,10 @@
           <li>Native SwiftUI iOS companion — <code>make device</code> builds and installs on a connected iPhone</li>
           <li>Mobile dashboard parity + backend connectivity probe (<code>/health</code> + authenticated <code>/health-auth</code>)</li>
           <li>iOS app lock enforced: Face ID / passcode, Sign in with Apple, optional Google Sign-In</li>
+          <li>IDS-lite: trusted port-drift alerts, anomaly scores, ARP/DHCP/DNS findings (<code>/api/v1/ids/*</code>)</li>
+          <li>Web / iOS / Expo parity for IDS check, baselines, anomaly scores, and signal lists</li>
+          <li>Live Wi‑Fi status, AP inventory, per-device wireless fields, signal history, unknown-client alerts</li>
+          <li>Home dashboard quick insights: network pulse, needs-attention panel, 24h activity, network snapshot; pulse fields on <code>/api/v1/overview</code></li>
         </ul>
       </article>
     </section>

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <link rel="stylesheet" href="/assets/styles.css?v=commercial-1" />
+  <link rel="stylesheet" href="/assets/styles.css?v=settings-tabs-1" />
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -18,7 +18,7 @@
       <div class="mark" aria-hidden="true"><span></span></div>
       <div>
         <h1>NetScanner</h1>
-        <p class="tag">Defensive visibility for networks you own</p>
+        <p class="tag">Quick insights for networks you own</p>
       </div>
     </div>
 
@@ -87,6 +87,14 @@
       <span class="stat-value info" id="statExposures">—</span>
       <span class="stat-label">High-risk ports</span>
     </button>
+    <button type="button" class="stat" data-filter="anomaly">
+      <span class="stat-value warn" id="statAnomaly">—</span>
+      <span class="stat-label">Anomaly ≥40</span>
+    </button>
+    <button type="button" class="stat" data-filter="ids">
+      <span class="stat-value danger" id="statIds">—</span>
+      <span class="stat-label">IDS findings</span>
+    </button>
   </section>
 
   <section class="actions" id="dashboardActions">
@@ -94,6 +102,8 @@
       <button id="runDiscovery" type="button">Discover</button>
       <button id="runEnrich" type="button" class="secondary">Enrich</button>
       <button id="runExposure" type="button" class="secondary">Exposure scan</button>
+      <button id="runIds" type="button" class="secondary">IDS check</button>
+      <button id="captureBaseline" type="button" class="ghost">Capture baselines</button>
     </div>
     <div class="action-group">
       <button id="exportJson" type="button" class="ghost">JSON</button>
@@ -104,6 +114,46 @@
   </section>
 
   <main class="grid" id="view-dashboard">
+    <section class="wide insights-home" id="insightsHome" aria-label="Quick insights">
+      <div class="pulse-strip" id="pulseStrip" data-level="healthy">
+        <div class="pulse-copy">
+          <p class="eyebrow">Network pulse</p>
+          <h2 id="pulseLabel">—</h2>
+          <p class="muted" id="pulseSummary">Connect with your API token to load insights.</p>
+        </div>
+        <div class="pulse-meta" id="pulseMeta"></div>
+      </div>
+      <div class="insights-columns">
+        <div class="insight-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Needs attention</h2>
+              <p class="muted">Unknowns, findings, IDS, high-risk ports</p>
+            </div>
+          </div>
+          <div id="insightAttention" class="list insight-list"></div>
+        </div>
+        <div class="insight-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Recent activity</h2>
+              <p class="muted">Joins, findings, scans (24h)</p>
+            </div>
+          </div>
+          <div id="insightActivity" class="list insight-list"></div>
+        </div>
+        <div class="insight-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Network snapshot</h2>
+              <p class="muted">Wi‑Fi, WAN, last scan</p>
+            </div>
+          </div>
+          <dl id="insightSnapshot" class="snapshot-grid"></dl>
+        </div>
+      </div>
+    </section>
+
     <section class="wide devices-panel">
       <div class="panel-head">
         <div>
@@ -118,6 +168,7 @@
             <option value="offline">Offline</option>
             <option value="unknown">Unknown</option>
             <option value="trusted">Trusted</option>
+            <option value="anomaly">Anomaly ≥40</option>
           </select>
           <select id="filterType">
             <option value="all">All types</option>
@@ -130,12 +181,14 @@
             <tr>
               <th>Host</th>
               <th>Type</th>
+              <th>Link</th>
               <th>IP</th>
               <th>MAC</th>
               <th>Vendor</th>
               <th>OS</th>
               <th>Last seen</th>
               <th>Risk</th>
+              <th>Anomaly</th>
               <th>Flags</th>
               <th></th>
             </tr>
@@ -146,13 +199,21 @@
     </section>
 
     <section>
-      <div class="panel-head"><h2>Wi‑Fi checklist</h2></div>
+      <div class="panel-head"><h2>Wi‑Fi &amp; wireless</h2></div>
+      <div id="wifiStatus" class="card muted" style="margin-bottom:0.75rem">Loading live Wi‑Fi status…</div>
+      <div id="wifiAps" class="list" style="margin-bottom:0.75rem"></div>
       <div id="wifiChecks" class="list"></div>
     </section>
 
     <section>
       <div class="panel-head"><h2>Findings</h2></div>
       <div id="findings" class="list"></div>
+    </section>
+
+    <section>
+      <div class="panel-head"><h2>IDS signals</h2></div>
+      <p class="muted" id="idsMeta">Run IDS check to refresh ARP / DHCP / DNS signals.</p>
+      <div id="idsSignals" class="list"></div>
     </section>
 
     <section class="wide">
@@ -243,8 +304,18 @@
         </div>
         <button type="button" id="saveSettings">Save changes</button>
       </div>
+      <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+        <button type="button" class="settings-tab active" role="tab" aria-selected="true" data-settings-tab="network">Network</button>
+        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="cadence">Cadence</button>
+        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="firewall">Firewall</button>
+        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="retention">Retention</button>
+        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="probes">Probes</button>
+        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="alerts">Alerts</button>
+        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="demo">Demo</button>
+        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="users">Users</button>
+      </div>
       <form id="settingsForm" class="settings-form" autocomplete="off">
-        <fieldset>
+        <fieldset class="settings-pane" data-settings-pane="network" role="tabpanel">
           <legend>Network &amp; process</legend>
           <label>Host <input name="host" type="text" /></label>
           <label>Port <input name="port" type="number" min="1" max="65535" /></label>
@@ -255,7 +326,7 @@
           <p class="muted span-2" id="subnetsHint">Scan scope accepts multiple RFC1918 CIDRs.</p>
           <label class="check"><input name="own_network_confirmed" type="checkbox" /> Own network confirmed</label>
         </fieldset>
-        <fieldset>
+        <fieldset class="settings-pane hidden" data-settings-pane="cadence" role="tabpanel">
           <legend>Cadence</legend>
           <label class="span-2">LAN scan / discovery interval (seconds)
             <input name="discovery_interval_sec" type="number" min="30" max="86400" />
@@ -272,7 +343,7 @@
           <label>Exposure timeout (sec) <input name="exposure_timeout_sec" type="number" step="0.1" min="0.1" /></label>
           <label>Exposure concurrency <input name="exposure_concurrency" type="number" min="1" max="256" /></label>
         </fieldset>
-        <fieldset>
+        <fieldset class="settings-pane hidden" data-settings-pane="firewall" role="tabpanel">
           <legend>Firewall</legend>
           <label>Provider
             <select name="firewall_provider">
@@ -286,7 +357,7 @@
           <p class="muted" id="firewallKeyHint"></p>
           <label class="check"><input name="firewall_verify_tls" type="checkbox" /> Verify TLS</label>
         </fieldset>
-        <fieldset>
+        <fieldset class="settings-pane hidden" data-settings-pane="retention" role="tabpanel">
           <legend>Retention &amp; logging</legend>
           <label>History days <input name="history_days" type="number" min="1" /></label>
           <label>Log level
@@ -298,7 +369,7 @@
             </select>
           </label>
         </fieldset>
-        <fieldset>
+        <fieldset class="settings-pane hidden" data-settings-pane="probes" role="tabpanel">
           <legend>Enrichment probes</legend>
           <p class="muted span-2">Toggle which fingerprints run during enrich / discovery. OUI vendor lookup always runs.</p>
           <label class="check"><input name="probe_dns" type="checkbox" /> DNS reverse lookup</label>
@@ -309,7 +380,7 @@
           <label class="check"><input name="probe_snmp" type="checkbox" /> SNMP sysDescr</label>
           <label class="check"><input name="probe_smb" type="checkbox" /> SMB port 445 hint</label>
         </fieldset>
-        <fieldset>
+        <fieldset class="settings-pane hidden" data-settings-pane="alerts" role="tabpanel">
           <legend>Alerts &amp; automation</legend>
           <label class="span-2">Notify webhook (ntfy / Slack / Discord)
             <input name="notify_webhook_url" type="url" placeholder="https://ntfy.sh/your-topic" />
@@ -326,44 +397,46 @@
           <label>WAN check host <input name="wan_check_host" type="text" /></label>
           <label>WAN DNS name <input name="wan_check_dns" type="text" /></label>
         </fieldset>
-        <fieldset>
+        <fieldset class="settings-pane hidden" data-settings-pane="demo" role="tabpanel">
           <legend>Demo / diagnostics</legend>
           <label class="check"><input name="force_demo" type="checkbox" /> Force demo hosts</label>
           <label class="check"><input name="skip_sweep" type="checkbox" /> Skip ping sweep</label>
         </fieldset>
       </form>
       <p id="settingsMsg" class="muted"></p>
-      <div class="panel-head" style="margin-top:1.5rem">
-        <div>
-          <h3>Household users</h3>
-          <p class="muted">Admin / viewer roles for JWT login</p>
+      <div id="settingsUsersPane" class="settings-pane settings-users-pane hidden" data-settings-pane="users" role="tabpanel">
+        <div class="panel-head">
+          <div>
+            <h3>Household users</h3>
+            <p class="muted">Admin / viewer roles for JWT login</p>
+          </div>
+          <button type="button" class="secondary" id="refreshUsers">Refresh users</button>
         </div>
-        <button type="button" class="secondary" id="refreshUsers">Refresh users</button>
+        <div id="usersList" class="list"></div>
+        <form id="userCreateForm" class="settings-form" autocomplete="off">
+          <label>Username <input name="username" required minlength="2" /></label>
+          <label>Password <input name="password" type="password" required minlength="8" /></label>
+          <label>Role
+            <select name="role">
+              <option value="viewer">viewer</option>
+              <option value="admin">admin</option>
+            </select>
+          </label>
+          <button type="submit">Add user</button>
+        </form>
+        <div class="panel-head" style="margin-top:1.5rem">
+          <div>
+            <h3>Roster sync</h3>
+            <p class="muted">Encrypted labels / trust backup</p>
+          </div>
+          <div class="row">
+            <button type="button" class="secondary" id="exportRoster">Export</button>
+            <button type="button" id="importRoster">Import</button>
+          </div>
+        </div>
+        <textarea id="rosterBlob" class="notes" rows="4" placeholder="Paste export JSON here to import"></textarea>
+        <p class="muted"><a href="/docs-site-privacy" id="privacyLink">Privacy</a> — data stays on your LAN unless you configure webhooks.</p>
       </div>
-      <div id="usersList" class="list"></div>
-      <form id="userCreateForm" class="settings-form" autocomplete="off">
-        <label>Username <input name="username" required minlength="2" /></label>
-        <label>Password <input name="password" type="password" required minlength="8" /></label>
-        <label>Role
-          <select name="role">
-            <option value="viewer">viewer</option>
-            <option value="admin">admin</option>
-          </select>
-        </label>
-        <button type="submit">Add user</button>
-      </form>
-      <div class="panel-head" style="margin-top:1.5rem">
-        <div>
-          <h3>Roster sync</h3>
-          <p class="muted">Encrypted labels / trust backup</p>
-        </div>
-        <div class="row">
-          <button type="button" class="secondary" id="exportRoster">Export</button>
-          <button type="button" id="importRoster">Import</button>
-        </div>
-      </div>
-      <textarea id="rosterBlob" class="notes" rows="4" placeholder="Paste export JSON here to import"></textarea>
-      <p class="muted"><a href="/docs-site-privacy" id="privacyLink">Privacy</a> — data stays on your LAN unless you configure webhooks.</p>
     </section>
   </main>
 
@@ -386,6 +459,6 @@
   <footer>
     <p>Own-network only · OUI / mDNS / UPnP / NetBIOS / HTTP · No exploit tooling</p>
   </footer>
-  <script src="/assets/app.js?v=commercial-1"></script>
+  <script src="/assets/app.js?v=settings-tabs-1"></script>
 </body>
 </html>

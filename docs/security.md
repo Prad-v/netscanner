@@ -8,12 +8,16 @@ NetScanner is designed for **home-network defense**, not offense.
 - Inventory exposed TCP services (connect open/closed)
 - Track changes and raise hardening findings
 - Propose/apply blocks on **your** firewall via documented APIs
+- Read live Wi‑Fi association status on the agent host and AP/client metadata from **your** controller
 
 ## Explicitly out of scope
 
 - Exploit code, PoCs, payloads, or credential attacks
 - Scanning public internet ranges or networks you do not administer
 - Bypassing authentication on discovered services
+- Monitor-mode RF capture, deauth, evil twin, WPS/WPA cracking, or neighbor-network probing
+
+Wireless details: [wifi-and-wireless.md](wifi-and-wireless.md).
 
 ## Hardening the agent
 

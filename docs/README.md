@@ -1,8 +1,10 @@
 # NetScanner documentation
 
+- [Wi‑Fi & wireless](wifi-and-wireless.md)
 - [Architecture](architecture.md)
 - [API](api.md)
 - [Usage](usage.md)
+- [Dashboard quick insights](dashboard-insights.md)
 - [iOS companion (SwiftUI)](ios-companion.md)
 - [Device recognition](device-recognition.md)
 - [Tools & export](tools-and-export.md)
@@ -14,6 +16,7 @@
 - [Security](security.md)
 - [Privacy](privacy.md)
 - [Commercial features](commercial-features.md)
+- [IDS-lite (port drift, ARP/DHCP/DNS)](ids.md)
 - [JWT auth (mobile)](jwt-auth.md)
 - [Mobile app lock (Face ID / Apple / Google)](mobile-app-lock.md)
 - [Mac menu bar](macos-menubar.md)

@@ -17,12 +17,21 @@ struct Overview: Codable, Equatable {
     var lastScanCount: Int?
     var lastScanSubnet: String?
     var wifiSsid: String?
+    var wifiSecurity: String?
+    var wifiBand: String?
+    var wifiChannel: Int?
+    var wifiSource: String?
+    var wirelessCount: Int?
+    var wiredCount: Int?
+    var unknownWirelessCount: Int?
     var discoveryIntervalSec: Int?
     var probesEnabled: Int?
     var probesTotal: Int?
     var wanUp: Bool?
     var wanLatencyMs: Double?
     var dnsOk: Bool?
+    var highAnomalyCount: Int?
+    var idsOpenFindings: Int?
 
     enum CodingKeys: String, CodingKey {
         case deviceCount = "device_count"
@@ -40,12 +49,21 @@ struct Overview: Codable, Equatable {
         case lastScanCount = "last_scan_count"
         case lastScanSubnet = "last_scan_subnet"
         case wifiSsid = "wifi_ssid"
+        case wifiSecurity = "wifi_security"
+        case wifiBand = "wifi_band"
+        case wifiChannel = "wifi_channel"
+        case wifiSource = "wifi_source"
+        case wirelessCount = "wireless_count"
+        case wiredCount = "wired_count"
+        case unknownWirelessCount = "unknown_wireless_count"
         case discoveryIntervalSec = "discovery_interval_sec"
         case probesEnabled = "probes_enabled"
         case probesTotal = "probes_total"
         case wanUp = "wan_up"
         case wanLatencyMs = "wan_latency_ms"
         case dnsOk = "dns_ok"
+        case highAnomalyCount = "high_anomaly_count"
+        case idsOpenFindings = "ids_open_findings"
     }
 }
 
@@ -69,6 +87,15 @@ struct Device: Codable, Identifiable, Equatable {
     var lastSeen: String
     var online: Bool
     var riskScore: Double
+    var anomalyScore: Double?
+    var baselinePortsJson: String?
+    var baselineCapturedAt: String?
+    var linkType: String?
+    var wifiSsid: String?
+    var wifiAp: String?
+    var wifiSignal: Double?
+    var wifiChannel: Int?
+    var wifiBand: String?
 
     enum CodingKeys: String, CodingKey {
         case id, mac, ip, hostname, owner, vendor, brand, model, notes, online, protocols
@@ -77,9 +104,18 @@ struct Device: Codable, Identifiable, Equatable {
         case osGuess = "os_guess"
         case isKnown = "is_known"
         case isTrusted = "is_trusted"
+        case linkType = "link_type"
+        case wifiSsid = "wifi_ssid"
+        case wifiAp = "wifi_ap"
+        case wifiSignal = "wifi_signal"
+        case wifiChannel = "wifi_channel"
+        case wifiBand = "wifi_band"
         case firstSeen = "first_seen"
         case lastSeen = "last_seen"
         case riskScore = "risk_score"
+        case anomalyScore = "anomaly_score"
+        case baselinePortsJson = "baseline_ports_json"
+        case baselineCapturedAt = "baseline_captured_at"
     }
 
     var label: String {
@@ -87,6 +123,8 @@ struct Device: Codable, Identifiable, Equatable {
         if let hostname, !hostname.isEmpty { return hostname }
         return ip
     }
+
+    var anomalyValue: Double { anomalyScore ?? 0 }
 }
 
 struct PresencePoint: Codable, Identifiable, Equatable {
@@ -121,6 +159,9 @@ struct DeviceDetail: Codable, Identifiable, Equatable {
     var lastSeen: String
     var online: Bool
     var riskScore: Double
+    var anomalyScore: Double?
+    var baselinePortsJson: String?
+    var baselineCapturedAt: String?
     var exposures: [Exposure]?
     var recentEvents: [DeviceEvent]?
     var presence: [PresencePoint]?
@@ -135,6 +176,9 @@ struct DeviceDetail: Codable, Identifiable, Equatable {
         case firstSeen = "first_seen"
         case lastSeen = "last_seen"
         case riskScore = "risk_score"
+        case anomalyScore = "anomaly_score"
+        case baselinePortsJson = "baseline_ports_json"
+        case baselineCapturedAt = "baseline_captured_at"
         case exposures, presence
         case recentEvents = "recent_events"
     }
@@ -145,12 +189,16 @@ struct DeviceDetail: Codable, Identifiable, Equatable {
         return ip
     }
 
+    var anomalyValue: Double { anomalyScore ?? 0 }
+
     var asDevice: Device {
         Device(
             id: id, mac: mac, ip: ip, hostname: hostname, displayName: displayName,
             owner: owner, vendor: vendor, brand: brand, model: model, deviceType: deviceType,
             osGuess: osGuess, protocols: protocols, isKnown: isKnown, isTrusted: isTrusted,
-            notes: notes, firstSeen: firstSeen, lastSeen: lastSeen, online: online, riskScore: riskScore
+            notes: notes, firstSeen: firstSeen, lastSeen: lastSeen, online: online, riskScore: riskScore,
+            anomalyScore: anomalyScore, baselinePortsJson: baselinePortsJson,
+            baselineCapturedAt: baselineCapturedAt
         )
     }
 }
@@ -225,7 +273,68 @@ struct WifiCheck: Codable, Identifiable, Equatable {
 
 struct WifiChecklist: Codable, Equatable {
     var ssid: String?
+    var security: String?
+    var bssid: String?
+    var channel: Int?
+    var band: String?
+    var source: String?
     var checks: [WifiCheck]
+}
+
+struct WifiStatus: Codable, Equatable {
+    var ssid: String?
+    var bssid: String?
+    var security: String?
+    var channel: Int?
+    var band: String?
+    var signalDbm: Double?
+    var signalPct: Double?
+    var link: String?
+    var iface: String?
+    var source: String
+    var detail: String?
+
+    enum CodingKeys: String, CodingKey {
+        case ssid, bssid, security, channel, band, link, iface, source, detail
+        case signalDbm = "signal_dbm"
+        case signalPct = "signal_pct"
+    }
+}
+
+struct AccessPoint: Codable, Identifiable, Equatable {
+    var id: Int
+    var apId: String
+    var name: String?
+    var mac: String?
+    var model: String?
+    var ip: String?
+    var adopted: Bool?
+    var state: String?
+    var clients: Int?
+    var source: String
+    var firstSeen: String?
+    var lastSeen: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, mac, model, ip, adopted, state, clients, source
+        case apId = "ap_id"
+        case firstSeen = "first_seen"
+        case lastSeen = "last_seen"
+    }
+}
+
+struct WifiSignalPoint: Codable, Equatable {
+    var sampledAt: String
+    var signal: Double?
+    var ssid: String?
+    var ap: String?
+    var channel: Int?
+    var band: String?
+
+    enum CodingKeys: String, CodingKey {
+        case signal, ssid, ap, channel, band
+        case sampledAt = "sampled_at"
+    }
 }
 
 struct ScanRun: Codable, Identifiable, Equatable {
@@ -293,6 +402,42 @@ struct TimelineItem: Codable, Identifiable {
         case createdAt = "created_at"
         case deviceId = "device_id"
     }
+}
+
+struct IdsSignal: Codable, Identifiable, Equatable {
+    var kind: String
+    var severity: String
+    var title: String
+    var detail: String
+    var deviceId: Int?
+    var recommendedAction: String?
+
+    var id: String { "\(kind)-\(title)-\(deviceId.map(String.init) ?? "g")" }
+
+    enum CodingKeys: String, CodingKey {
+        case kind, severity, title, detail
+        case deviceId = "device_id"
+        case recommendedAction = "recommended_action"
+    }
+}
+
+struct IdsStatus: Codable, Equatable {
+    var signals: [IdsSignal]
+    var arpNeighbors: Int
+    var baselinesCaptured: Int
+    var highAnomalyDevices: Int
+
+    enum CodingKeys: String, CodingKey {
+        case signals
+        case arpNeighbors = "arp_neighbors"
+        case baselinesCaptured = "baselines_captured"
+        case highAnomalyDevices = "high_anomaly_devices"
+    }
+}
+
+struct IdsBaselineResult: Codable {
+    var captured: Int
+    var message: String
 }
 
 struct ToolResult: Codable {

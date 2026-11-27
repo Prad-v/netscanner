@@ -52,8 +52,10 @@ helm/netscanner/                  # Production Kubernetes chart
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Wi‑Fi & wireless](docs/wifi-and-wireless.md)
 - [API](docs/api.md)
 - [Usage](docs/usage.md)
+- [Dashboard quick insights](docs/dashboard-insights.md)
 - [iOS companion](docs/ios-companion.md)
 - [Security](docs/security.md)
 - [Troubleshooting](docs/troubleshooting.md)

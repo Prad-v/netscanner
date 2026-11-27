@@ -160,6 +160,21 @@ async def fetch_unifi_clients(base_url: str, api_key: str, verify_tls: bool = Tr
         signal = row.get("signal") or row.get("rssi") or row.get("satisfaction")
         if signal is not None:
             entry["signal"] = str(signal)
+        channel = row.get("channel") or row.get("channel_")
+        if channel is not None:
+            entry["channel"] = str(channel)
+        radio = str(row.get("radio") or row.get("radio_name") or "").lower()
+        if "6e" in radio or radio in {"6e", "6g", "wifi6e"}:
+            entry["band"] = "6"
+        elif "5" in radio or radio in {"na", "ac", "ax", "ng"}:
+            # UniFi often uses na/ac for 5 GHz and ng for 2.4
+            entry["band"] = "2.4" if radio in {"ng", "2g", "2.4"} else "5"
+        elif channel is not None:
+            try:
+                ch = int(channel)
+                entry["band"] = "2.4" if 1 <= ch <= 14 else "5"
+            except (TypeError, ValueError):
+                pass
         cid = str(row.get("_id") or row.get("user_id") or row.get("id") or "").strip()
         if cid:
             entry["router_client_id"] = cid

@@ -61,10 +61,14 @@ LAN agent + Expo Go QR (cross-platform). Prefer `make device` for the native app
 
 | Tab | Capabilities |
 |-----|----------------|
-| Home | Live/demo chip, connectivity banner, consent, stats, Discover/Enrich/Exposure, Wi‑Fi checklist, findings, exposures, events |
-| Devices | Search + status/type filters, detail (labels, presence, ping/traceroute/WoL, quarantine/pause/block, open ports) |
+| Home | Live/demo chip, connectivity banner, consent, stats (incl. anomaly / IDS), Discover/Enrich/Exposure/**IDS check**/Baselines, Wi‑Fi checklist, IDS signals, findings, exposures, events |
+| Devices | Search + status/type/**anomaly** filters, detail (labels, presence, risk/**anomaly**/port baseline, ping/traceroute/WoL, Trust·Guest·Block, quarantine/pause/block, open ports) |
+| Health | Weekly-style health report + WAN + IDS anomaly counters |
+| Timeline | Investigation feed (events / findings / firewall / scans) |
 | Scans | Scan history + trigger discovery/enrich/exposure |
 | Settings | SQLite-backed settings (cadence, firewall, probes, demo flags) + credential management |
+
+Web dashboard and Expo companion expose the same IDS surfaces (`/api/v1/ids/status`, `/ids/baseline`, overview `high_anomaly_count` / `ids_open_findings`, device `anomaly_score` / baselines). See [ids.md](ids.md).
 
 ### Backend connectivity check
 

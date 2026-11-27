@@ -27,6 +27,9 @@ _DEVICE_COLUMNS = {
     "stable_id": "ALTER TABLE devices ADD COLUMN stable_id VARCHAR(36)",
     "alert_muted": "ALTER TABLE devices ADD COLUMN alert_muted BOOLEAN DEFAULT 0",
     "identity_confidence": "ALTER TABLE devices ADD COLUMN identity_confidence FLOAT DEFAULT 1.0",
+    "anomaly_score": "ALTER TABLE devices ADD COLUMN anomaly_score FLOAT DEFAULT 0.0",
+    "baseline_ports_json": "ALTER TABLE devices ADD COLUMN baseline_ports_json TEXT",
+    "baseline_captured_at": "ALTER TABLE devices ADD COLUMN baseline_captured_at DATETIME",
 }
 
 _APP_SETTINGS_COLUMNS = {

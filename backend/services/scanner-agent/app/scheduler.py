@@ -85,6 +85,22 @@ class MonitorScheduler:
         settings = await self._effective()
         async with session_factory()() as session:
             await services.run_monitor_pass(session, settings)
+            try:
+                from app.wireless import (
+                    alert_unexpected_ssids,
+                    alert_unknown_wireless_clients,
+                    resolve_wifi_status,
+                    sample_wireless_from_devices,
+                    sync_access_points,
+                )
+
+                await sample_wireless_from_devices(session, settings)
+                await sync_access_points(session, settings)
+                await alert_unknown_wireless_clients(session, settings)
+                wifi = await resolve_wifi_status(settings)
+                await alert_unexpected_ssids(session, settings, wifi=wifi)
+            except Exception:
+                logger.exception("wireless monitor pass failed")
 
     async def _wan(self) -> None:
         settings = await self._effective()

@@ -4,6 +4,7 @@ const state = {
   filter: { q: "", status: "all", type: "all" },
   seenAlertIds: new Set(JSON.parse(localStorage.getItem("netscanner_seen_alerts") || "[]")),
   view: "dashboard",
+  settingsTab: "network",
   settings: null,
   selectedDeviceId: null,
   busy: false,
@@ -32,7 +33,7 @@ function setStatus(msg) {
 
 function setBusy(on, label) {
   state.busy = !!on;
-  ["runDiscovery", "runEnrich", "runExposure", "saveSettings", "saveToken"].forEach((id) => {
+  ["runDiscovery", "runEnrich", "runExposure", "runIds", "captureBaseline", "saveSettings", "saveToken"].forEach((id) => {
     const btn = $(id);
     if (btn) btn.disabled = !!on;
   });
@@ -106,13 +107,169 @@ function riskMeter(score) {
   return `<span class="risk-bar"><span class="risk-track"><span class="risk-fill" style="width:${n}%"></span></span>${n}</span>`;
 }
 
+function renderPulse(o) {
+  const strip = $("pulseStrip");
+  const level = o.pulse_level || "healthy";
+  if (strip) {
+    strip.dataset.level = level;
+    strip.classList.remove("pulse-enter");
+    void strip.offsetWidth;
+    strip.classList.add("pulse-enter");
+  }
+  if ($("pulseLabel")) $("pulseLabel").textContent = o.pulse_label || "—";
+  if ($("pulseSummary")) $("pulseSummary").textContent = o.pulse_summary || "";
+
+  const meta = $("pulseMeta");
+  if (meta) {
+    const chips = [
+      { k: "Online", v: `${o.online_count ?? 0}/${o.device_count ?? 0}` },
+      { k: "Unknown", v: o.unknown_count ?? 0, tone: o.unknown_count ? "warn" : "" },
+      { k: "Findings", v: o.open_findings ?? 0, tone: o.open_findings ? "warn" : "" },
+      {
+        k: "WAN",
+        v: o.wan_up == null ? "—" : o.wan_up ? (o.wan_latency_ms != null ? `${Math.round(o.wan_latency_ms)}ms` : "up") : "down",
+        tone: o.wan_up === false ? "danger" : o.wan_up ? "ok" : "",
+      },
+      {
+        k: "Wi‑Fi",
+        v: o.wifi_ssid || "—",
+        tone: o.wifi_ssid ? "ok" : "",
+      },
+    ];
+    meta.innerHTML = chips
+      .map(
+        (c) =>
+          `<span class="pulse-chip ${c.tone || ""}"><span class="pulse-chip-k">${escapeHtml(c.k)}</span><span class="pulse-chip-v">${escapeHtml(String(c.v))}</span></span>`
+      )
+      .join("");
+  }
+}
+
+function renderInsightAttention(o) {
+  const root = $("insightAttention");
+  if (!root) return;
+  const items = o.attention_items || [];
+  root.innerHTML =
+    items
+      .map(
+        (it, idx) => `<button type="button" class="insight-item" data-insight-action="${escapeHtml(it.action || "all")}" style="--i:${idx}">
+        <span class="${sevClass(it.severity === "info" ? "info" : it.severity)}">${escapeHtml(it.severity || "info")}</span>
+        <span class="insight-item-body">
+          <strong>${escapeHtml(it.title || "")}</strong>
+          <span class="muted">${escapeHtml(it.detail || "")}</span>
+        </span>
+      </button>`
+      )
+      .join("") || `<p class="muted">No attention items</p>`;
+  root.querySelectorAll("[data-insight-action]").forEach((btn) => {
+    btn.onclick = () => handleInsightAction(btn.getAttribute("data-insight-action"));
+  });
+}
+
+function renderInsightSnapshot(o) {
+  const root = $("insightSnapshot");
+  if (!root) return;
+  const intervalSec = Number(o.discovery_interval_sec || 0);
+  const intervalLabel = intervalSec
+    ? intervalSec >= 60
+      ? `${Math.round(intervalSec / 60)} min`
+      : `${intervalSec}s`
+    : "—";
+  const rows = [
+    ["SSID", o.wifi_ssid || "—"],
+    ["Security", o.wifi_security || "—"],
+    ["Band / ch", [o.wifi_band ? `${o.wifi_band} GHz` : null, o.wifi_channel != null ? `ch ${o.wifi_channel}` : null].filter(Boolean).join(" · ") || "—"],
+    ["Subnet", o.subnet || "—"],
+    ["Local IP", o.local_ip || "—"],
+    ["Last scan", o.last_scan_at ? fmtTime(o.last_scan_at) : "—"],
+    ["Cadence", intervalLabel],
+    ["Firewall", o.firewall_provider || "—"],
+    [
+      "WAN / DNS",
+      [
+        o.wan_up == null ? null : o.wan_up ? "WAN up" : "WAN down",
+        o.dns_ok == null ? null : o.dns_ok ? "DNS ok" : "DNS fail",
+        o.wan_latency_ms != null ? `${Math.round(o.wan_latency_ms)} ms` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ") || "—",
+    ],
+    ["Wireless / wired", `${o.wireless_count ?? 0} / ${o.wired_count ?? 0}`],
+  ];
+  root.innerHTML = rows
+    .map(
+      ([k, v], idx) =>
+        `<div class="snapshot-row" style="--i:${idx}"><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(String(v))}</dd></div>`
+    )
+    .join("");
+}
+
+async function refreshInsightActivity() {
+  const root = $("insightActivity");
+  if (!root) return;
+  try {
+    const items = await api("/timeline?days=1&limit=8");
+    root.innerHTML =
+      items
+        .map(
+          (i, idx) => `<div class="insight-item static" style="--i:${idx}">
+          <span class="${sevClass(i.severity || "info")}">${escapeHtml(i.kind || "event")}</span>
+          <span class="insight-item-body">
+            <strong>${escapeHtml(i.title || "")}</strong>
+            <span class="muted">${escapeHtml(i.detail || "")} · ${fmtTime(i.created_at)}</span>
+          </span>
+        </div>`
+        )
+        .join("") || `<p class="muted">No activity in the last 24 hours</p>`;
+  } catch {
+    root.innerHTML = `<p class="muted">Activity unavailable</p>`;
+  }
+}
+
+function handleInsightAction(action) {
+  if (action === "consent") {
+    $("consentBanner")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (action === "health") {
+    setView("health");
+    return;
+  }
+  if (action === "findings" || action === "ids") {
+    document.getElementById("findings")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (action === "exposures") {
+    document.getElementById("exposuresTable")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (["unknown", "anomaly", "online", "all"].includes(action)) {
+    document.querySelectorAll(".stat").forEach((s) => s.classList.remove("active"));
+    const stat = document.querySelector(`.stat[data-filter="${action === "all" ? "all" : action}"]`);
+    if (stat) stat.classList.add("active");
+    state.filter.status = action === "all" ? "all" : action;
+    if ($("filterStatus") && ["online", "offline", "unknown", "trusted", "all", "anomaly"].includes(state.filter.status)) {
+      $("filterStatus").value = state.filter.status === "anomaly" ? "anomaly" : state.filter.status;
+    }
+    renderDevices();
+    document.getElementById("devicesTable")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
 async function refreshOverview() {
   const o = await api("/overview");
+  state.lastOverview = o;
   animateValue($("statDevices"), o.device_count);
   animateValue($("statOnline"), o.online_count);
   animateValue($("statUnknown"), o.unknown_count);
   animateValue($("statFindings"), o.open_findings);
   animateValue($("statExposures"), o.high_risk_exposures);
+  if ($("statAnomaly")) animateValue($("statAnomaly"), o.high_anomaly_count || 0);
+  if ($("statIds")) animateValue($("statIds"), o.ids_open_findings || 0);
+
+  renderPulse(o);
+  renderInsightAttention(o);
+  renderInsightSnapshot(o);
 
   const chip = $("liveChip");
   const live = o.scan_mode !== "demo" && o.scanning_enabled;
@@ -207,12 +364,21 @@ async function showDetail(id) {
       <div><label>Brand</label><div>${escapeHtml(d.brand || "—")}</div></div>
       <div><label>Model</label><div>${escapeHtml(d.model || "—")}</div></div>
       <div><label>OS</label><div>${escapeHtml(d.os_guess || "—")}</div></div>
-      <div><label>SSID / link</label><div>${escapeHtml(notes.ssid || "—")} / ${escapeHtml(notes.link || "—")}</div></div>
-      <div><label>AP</label><div>${escapeHtml(notes.ap || "—")}</div></div>
+      <div><label>SSID / link</label><div>${escapeHtml(d.wifi_ssid || notes.ssid || "—")} / ${escapeHtml(d.link_type || notes.link || "—")}</div></div>
+      <div><label>AP / signal</label><div>${escapeHtml(d.wifi_ap || notes.ap || "—")} · ${escapeHtml(String(d.wifi_signal ?? notes.signal ?? "—"))}</div></div>
+      <div><label>Band / channel</label><div>${escapeHtml(d.wifi_band || notes.band || "—")} · ${escapeHtml(String(d.wifi_channel ?? notes.channel ?? "—"))}</div></div>
       <div><label>Protocols</label><div>${escapeHtml(d.protocols || "—")}</div></div>
       <div><label>First seen</label><div>${fmtTime(d.first_seen)}</div></div>
       <div><label>Last seen</label><div>${fmtTime(d.last_seen)}</div></div>
       <div><label>Risk</label><div>${riskMeter(d.risk_score)}</div></div>
+      <div><label>Anomaly</label><div>${riskMeter(d.anomaly_score)}</div></div>
+      <div><label>Port baseline</label><div>${
+        d.baseline_ports_json
+          ? `<code>${escapeHtml(d.baseline_ports_json)}</code>`
+          : d.is_trusted
+            ? "not captured yet"
+            : "—"
+      }</div></div>
       <div><label>Alerts</label><div>${d.alert_muted ? "muted" : "on"}</div></div>
     </div>
     <div class="detail-actions">
@@ -233,6 +399,8 @@ async function showDetail(id) {
           .map((h) => `<li><code>${escapeHtml(h.mac)}</code> · ${escapeHtml(h.last_seen || "")}</li>`)
           .join("")}</ul>`
       : ""}
+    <h3>Signal history (48h)</h3>
+    <div id="signalHistory" class="muted">Loading…</div>
     <pre class="notes" id="toolOutput" hidden></pre>
     <h3>Open ports</h3>
     <p>${escapeHtml(ports)}</p>
@@ -248,6 +416,29 @@ async function showDetail(id) {
         .join("") || "<p class='muted'>No events</p>"}
     </div>
   `;
+  const signalEl = $("signalHistory");
+  if (signalEl) {
+    api(`/devices/${id}/signal?hours=48`)
+      .then((pts) => {
+        if (!pts.length) {
+          signalEl.textContent = "No signal samples yet (needs router wireless inventory).";
+          return;
+        }
+        signalEl.innerHTML = `<div class="presence-strip" title="Signal samples">${pts
+          .map((p) => {
+            const s = p.signal;
+            const cls = s == null ? "off" : s > -60 || s > 60 ? "on" : "off";
+            return `<span class="presence-cell ${cls}" title="${escapeHtml(
+              `${p.sampled_at} · ${s ?? "—"} · ${p.ssid || ""} · ${p.ap || ""}`
+            )}"></span>`;
+          })
+          .join("")}</div>
+          <p class="muted">${pts.length} sample(s); latest ${escapeHtml(String(pts[pts.length - 1].signal ?? "—"))}</p>`;
+      })
+      .catch(() => {
+        signalEl.textContent = "Signal history unavailable.";
+      });
+  }
   $("saveDisplayName").onclick = async () => {
     const display_name = $("displayNameInput").value.trim() || null;
     const owner = $("ownerInput").value.trim() || null;
@@ -337,6 +528,7 @@ function filteredDevices() {
     if (status === "offline" && d.online) return false;
     if (status === "unknown" && d.is_known) return false;
     if (status === "trusted" && !d.is_trusted) return false;
+    if (status === "anomaly" && !(Number(d.anomaly_score) >= 40)) return false;
     if (type !== "all" && (d.device_type || "unknown") !== type) return false;
     if (!q) return true;
     const blob = [
@@ -394,12 +586,14 @@ function renderDevices() {
         </div>
       </td>
       <td><span class="type-badge">${typeCode(d.device_type)}</span>${escapeHtml(d.device_type || "unknown")}</td>
+      <td>${linkBadge(d)}</td>
       <td><code>${escapeHtml(d.ip)}</code></td>
       <td><code>${escapeHtml(d.mac)}</code></td>
       <td>${escapeHtml(vendorBrand)}</td>
       <td>${escapeHtml(d.os_guess || "—")}</td>
       <td>${fmtTime(d.last_seen)}</td>
       <td>${riskMeter(d.risk_score)}</td>
+      <td>${riskMeter(d.anomaly_score)}</td>
       <td>${d.is_trusted ? '<span class="pill">trusted</span> ' : ""}${
         d.is_known ? '<span class="pill">known</span>' : '<span class="pill">unknown</span>'
       }</td>
@@ -469,12 +663,65 @@ async function refreshDevices() {
   renderDevices();
 }
 
+function linkBadge(d) {
+  const link = d.link_type || "";
+  if (link === "wireless") {
+    const bits = [d.wifi_ssid, d.wifi_band ? `${d.wifi_band}G` : null, d.wifi_signal != null ? `${d.wifi_signal}` : null]
+      .filter(Boolean)
+      .join(" · ");
+    return `<span class="pill">${escapeHtml(bits || "wireless")}</span>`;
+  }
+  if (link === "wired") return `<span class="pill">wired</span>`;
+  return `<span class="muted">—</span>`;
+}
+
 async function refreshWifi() {
-  const data = await api("/wifi/checklist");
+  const [status, checklist, aps] = await Promise.all([
+    api("/wifi/status").catch(() => null),
+    api("/wifi/checklist"),
+    api("/wifi/access-points").catch(() => []),
+  ]);
+  const statusEl = $("wifiStatus");
+  if (statusEl) {
+    if (status && (status.ssid || status.source !== "none")) {
+      const bits = [
+        status.ssid ? `SSID ${status.ssid}` : null,
+        status.security ? status.security.toUpperCase() : null,
+        status.band ? `${status.band} GHz` : null,
+        status.channel != null ? `ch ${status.channel}` : null,
+        status.bssid ? `BSSID ${status.bssid}` : null,
+        status.source ? `via ${status.source}` : null,
+      ].filter(Boolean);
+      statusEl.className = "card";
+      statusEl.innerHTML = `<strong>Live Wi‑Fi</strong><p>${escapeHtml(bits.join(" · ") || status.detail || "—")}</p>`;
+    } else {
+      statusEl.className = "card muted";
+      statusEl.textContent = (status && status.detail) || "No live Wi‑Fi association (env / router fallback).";
+    }
+  }
+  const apRoot = $("wifiAps");
+  if (apRoot) {
+    apRoot.innerHTML = "";
+    if ((aps || []).length) {
+      const head = document.createElement("div");
+      head.className = "card";
+      head.innerHTML = `<h3>Access points (${aps.length})</h3>`;
+      apRoot.appendChild(head);
+      for (const ap of aps.slice(0, 12)) {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `
+          <h3>${escapeHtml(ap.name || ap.mac || ap.ap_id)} <span class="pill">${escapeHtml(ap.state || "?")}</span></h3>
+          <p>${escapeHtml([ap.model, ap.ip, ap.mac, ap.clients != null ? `${ap.clients} clients` : null].filter(Boolean).join(" · "))}</p>
+        `;
+        apRoot.appendChild(div);
+      }
+    }
+  }
   const root = $("wifiChecks");
   if (!root) return;
   root.innerHTML = "";
-  for (const c of data.checks || []) {
+  for (const c of checklist.checks || []) {
     const div = document.createElement("div");
     div.className = "card";
     div.innerHTML = `
@@ -575,9 +822,26 @@ function escapeHtml(s) {
     .replaceAll('"', "&quot;");
 }
 
+function setSettingsTab(tab) {
+  const next = tab || "network";
+  state.settingsTab = next;
+  document.querySelectorAll(".settings-tab").forEach((btn) => {
+    const active = btn.dataset.settingsTab === next;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  document.querySelectorAll("[data-settings-pane]").forEach((pane) => {
+    pane.classList.toggle("hidden", pane.dataset.settingsPane !== next);
+  });
+  const saveBtn = $("saveSettings");
+  if (saveBtn) saveBtn.classList.toggle("hidden", next === "users");
+  const msg = $("settingsMsg");
+  if (msg) msg.classList.toggle("hidden", next === "users");
+}
+
 function setView(view) {
   state.view = view;
-  document.querySelectorAll(".tab").forEach((btn) => {
+  document.querySelectorAll("nav.tabs .tab").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === view);
   });
   $("view-dashboard").classList.toggle("hidden", view !== "dashboard");
@@ -590,6 +854,7 @@ function setView(view) {
   $("dashboardActions").classList.toggle("hidden", view !== "dashboard");
   $("stats").classList.toggle("hidden", view !== "dashboard");
   if (view === "settings") {
+    setSettingsTab(state.settingsTab || "network");
     loadSettings().catch((e) => toast(String(e.message || e), "error"));
     refreshUsers().catch(() => {});
   }
@@ -774,6 +1039,7 @@ async function refreshScans() {
 
 async function reload() {
   await refreshOverview();
+  await refreshInsightActivity();
   await refreshDevices();
   await refreshWifi();
   await refreshFindings();
@@ -831,8 +1097,11 @@ async function refreshUsers() {
   }
 }
 
-document.querySelectorAll(".tab").forEach((btn) => {
+document.querySelectorAll("nav.tabs .tab").forEach((btn) => {
   btn.onclick = () => setView(btn.dataset.view);
+});
+document.querySelectorAll(".settings-tab").forEach((btn) => {
+  btn.onclick = () => setSettingsTab(btn.dataset.settingsTab);
 });
 
 document.querySelectorAll(".stat[data-filter]").forEach((btn) => {
@@ -848,8 +1117,14 @@ document.querySelectorAll(".stat[data-filter]").forEach((btn) => {
       document.getElementById("exposuresTable")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
+    if (f === "ids") {
+      document.getElementById("findings")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     state.filter.status = f === "all" ? "all" : f;
-    $("filterStatus").value = state.filter.status;
+    if ($("filterStatus") && ["online", "offline", "unknown", "trusted", "all"].includes(state.filter.status)) {
+      $("filterStatus").value = state.filter.status;
+    }
     renderDevices();
   };
 });
@@ -957,6 +1232,60 @@ async function runScan(path, label) {
 $("runDiscovery").onclick = () => runScan("/scans/discovery", "Running discovery…");
 $("runEnrich").onclick = () => runScan("/scans/enrich", "Enriching devices…");
 $("runExposure").onclick = () => runScan("/scans/exposure", "Running exposure inventory…");
+function renderIdsSignals(r) {
+  const root = $("idsSignals");
+  const meta = $("idsMeta");
+  if (!root) return;
+  const signals = r?.signals || [];
+  if (meta) {
+    meta.textContent = signals.length
+      ? `${signals.length} signal(s) · ${r.high_anomaly_devices || 0} high-anomaly · ARP neighbors ${r.arp_neighbors || 0}`
+      : `No active signals · ${r?.high_anomaly_devices || 0} high-anomaly device(s) · ARP neighbors ${r?.arp_neighbors || 0}`;
+  }
+  root.innerHTML =
+    signals
+      .map(
+        (s) =>
+          `<div class="card"><strong>[${escapeHtml(s.severity)}] ${escapeHtml(s.kind)}</strong>
+           <p>${escapeHtml(s.title)}</p>
+           <p class="muted">${escapeHtml(s.detail || "")}</p>
+           ${s.recommended_action ? `<p>${escapeHtml(s.recommended_action)}</p>` : ""}</div>`
+      )
+      .join("") || `<p class="muted">Clear — run IDS check after discovery / exposure.</p>`;
+}
+
+$("runIds")?.addEventListener("click", async () => {
+  try {
+    setBusy(true);
+    toast("Running IDS checks…");
+    const r = await api("/ids/status");
+    renderIdsSignals(r);
+    const n = (r.signals || []).length;
+    toast(
+      n
+        ? `IDS: ${n} signal(s), ${r.high_anomaly_devices || 0} high-anomaly device(s)`
+        : `IDS clear · ${r.high_anomaly_devices || 0} high-anomaly · baselines +${r.baselines_captured || 0}`
+    );
+    document.getElementById("idsSignals")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    await reload();
+  } catch (e) {
+    toast(String(e.message || e), "error");
+  } finally {
+    setBusy(false);
+  }
+});
+$("captureBaseline")?.addEventListener("click", async () => {
+  try {
+    setBusy(true);
+    const r = await api("/ids/baseline", { method: "POST", body: "{}" });
+    toast(r.message || `Captured ${r.captured} baseline(s)`);
+    await reload();
+  } catch (e) {
+    toast(String(e.message || e), "error");
+  } finally {
+    setBusy(false);
+  }
+});
 $("manualReload").onclick = () => reload().then(() => toast("Refreshed")).catch((e) => toast(String(e.message || e), "error"));
 
 async function downloadExport(format) {

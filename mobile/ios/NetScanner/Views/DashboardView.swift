@@ -25,6 +25,7 @@ struct DashboardView: View {
                     statsRow
                     actionsRow
                     wifiSection
+                    idsSection
                     findingsSection
                     exposuresSection
                     eventsSection
@@ -116,6 +117,10 @@ struct DashboardView: View {
                 statChip("Unknown", "\(o?.unknownCount ?? 0)", color: Theme.warn) { state.deviceFilter = .unknown }
                 statChip("Findings", "\(o?.openFindings ?? 0)", color: Theme.danger) {}
                 statChip("High-risk", "\(o?.highRiskExposures ?? 0)", color: Theme.warn) {}
+                statChip("Anomaly", "\(o?.highAnomalyCount ?? 0)", color: Theme.warn) {
+                    state.deviceFilter = .anomaly
+                }
+                statChip("IDS", "\(o?.idsOpenFindings ?? 0)", color: Theme.danger) {}
             }
             .padding(.horizontal, 12)
         }
@@ -156,6 +161,15 @@ struct DashboardView: View {
                 Button("Exposure") { Task { await state.runExposure() } }
                     .buttonStyle(PrimaryButtonStyle(filled: false))
                     .disabled(state.actionBusy)
+            }
+            .padding(.horizontal, 12)
+            HStack(spacing: 8) {
+                Button("IDS check") { Task { await state.runIdsCheck() } }
+                    .buttonStyle(PrimaryButtonStyle(filled: false))
+                    .disabled(state.actionBusy)
+                Button("Baselines") { Task { await state.captureBaselines() } }
+                    .buttonStyle(PrimaryButtonStyle(filled: false))
+                    .disabled(state.actionBusy)
                 if state.actionBusy || state.isLoading {
                     ProgressView().tint(Theme.accent)
                 }
@@ -171,10 +185,20 @@ struct DashboardView: View {
     }
 
     private var wifiSection: some View {
-        sectionCard("Wi‑Fi checklist") {
+        sectionCard("Wi‑Fi & wireless") {
             if let wifi = state.wifi {
                 if let ssid = wifi.ssid {
-                    Text("SSID \(ssid)").font(.caption).foregroundStyle(Theme.muted)
+                    let meta = [wifi.security, wifi.band.map { "\($0) GHz" }, wifi.channel.map { "ch \($0)" }]
+                        .compactMap { $0 }
+                        .joined(separator: " · ")
+                    Text(meta.isEmpty ? "SSID \(ssid)" : "SSID \(ssid) · \(meta)")
+                        .font(.caption)
+                        .foregroundStyle(Theme.muted)
+                }
+                if let o = state.overview, let unk = o.unknownWirelessCount, unk > 0 {
+                    Text("\(unk) unknown wireless client(s)")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Theme.warn)
                 }
                 ForEach(wifi.checks) { check in
                     VStack(alignment: .leading, spacing: 2) {
@@ -191,6 +215,34 @@ struct DashboardView: View {
                 }
             } else {
                 Text("No checklist yet").font(.caption).foregroundStyle(Theme.muted)
+            }
+        }
+    }
+
+    private var idsSection: some View {
+        sectionCard("IDS signals") {
+            if let meta = state.idsStatus {
+                Text("\(meta.signals.count) signal(s) · \(meta.highAnomalyDevices) high-anomaly · ARP neighbors \(meta.arpNeighbors)")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.muted)
+            } else {
+                Text("Run IDS check to refresh ARP / DHCP / DNS signals.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
+            }
+            if state.idsSignals.isEmpty {
+                Text("No active signals").font(.caption).foregroundStyle(Theme.muted)
+            } else {
+                ForEach(state.idsSignals.prefix(8)) { s in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("[\(s.severity)] \(s.kind)")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Theme.text)
+                        Text(s.title).font(.caption2).foregroundStyle(Theme.muted)
+                        Text(s.detail).font(.caption2).foregroundStyle(Theme.muted)
+                    }
+                    .padding(.vertical, 4)
+                }
             }
         }
     }

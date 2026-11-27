@@ -22,9 +22,18 @@ export type Overview = {
   last_scan_source?: string | null;
   last_scan_count?: number;
   wifi_ssid?: string | null;
+  wifi_security?: string | null;
+  wifi_band?: string | null;
+  wifi_channel?: number | null;
+  wifi_source?: string | null;
+  wireless_count?: number;
+  wired_count?: number;
+  unknown_wireless_count?: number;
   wan_up?: boolean | null;
   wan_latency_ms?: number | null;
   dns_ok?: boolean | null;
+  high_anomaly_count?: number;
+  ids_open_findings?: number;
 };
 
 export type Device = {
@@ -46,6 +55,70 @@ export type Device = {
   last_seen: string;
   online: boolean;
   risk_score: number;
+  anomaly_score?: number;
+  baseline_ports_json?: string | null;
+  baseline_captured_at?: string | null;
+  link_type?: string | null;
+  wifi_ssid?: string | null;
+  wifi_ap?: string | null;
+  wifi_signal?: number | null;
+  wifi_channel?: number | null;
+  wifi_band?: string | null;
+};
+
+export type IdsSignal = {
+  kind: string;
+  severity: string;
+  title: string;
+  detail: string;
+  device_id?: number | null;
+  recommended_action?: string | null;
+};
+
+export type IdsStatus = {
+  signals: IdsSignal[];
+  arp_neighbors: number;
+  baselines_captured: number;
+  high_anomaly_devices: number;
+};
+
+export type WifiStatus = {
+  ssid?: string | null;
+  bssid?: string | null;
+  security?: string | null;
+  channel?: number | null;
+  band?: string | null;
+  signal_dbm?: number | null;
+  signal_pct?: number | null;
+  link?: string | null;
+  iface?: string | null;
+  source: string;
+  detail?: string | null;
+};
+
+export type AccessPoint = {
+  id: number;
+  ap_id: string;
+  name?: string | null;
+  mac?: string | null;
+  model?: string | null;
+  ip?: string | null;
+  adopted?: boolean | null;
+  state?: string | null;
+  clients?: number | null;
+  radios?: Record<string, unknown>[] | null;
+  source: string;
+  first_seen?: string | null;
+  last_seen?: string | null;
+};
+
+export type WifiSignalPoint = {
+  sampled_at: string;
+  signal?: number | null;
+  ssid?: string | null;
+  ap?: string | null;
+  channel?: number | null;
+  band?: string | null;
 };
 
 export type Finding = {
@@ -395,6 +468,18 @@ export class NetScannerClient {
     return this.request("/wifi/checklist");
   }
 
+  wifiStatus(): Promise<WifiStatus> {
+    return this.request("/wifi/status");
+  }
+
+  wifiAccessPoints(refresh = false): Promise<AccessPoint[]> {
+    return this.request(`/wifi/access-points?refresh=${refresh ? "true" : "false"}`);
+  }
+
+  deviceSignal(id: number, hours = 48): Promise<WifiSignalPoint[]> {
+    return this.request(`/devices/${id}/signal?hours=${hours}`);
+  }
+
   scans(limit = 40) {
     return this.request(`/scans?limit=${limit}`);
   }
@@ -413,6 +498,17 @@ export class NetScannerClient {
 
   runExposure() {
     return this.request("/scans/exposure", { method: "POST", body: "{}" });
+  }
+
+  idsStatus() {
+    return this.request<IdsStatus>("/ids/status");
+  }
+
+  captureBaselines() {
+    return this.request<{ captured: number; message: string }>("/ids/baseline", {
+      method: "POST",
+      body: "{}",
+    });
   }
 
   deviceDetail(id: number) {

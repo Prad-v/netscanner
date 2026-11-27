@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 enum DeviceFilter: String, CaseIterable, Identifiable {
-    case all, online, offline, unknown, trusted
+    case all, online, offline, unknown, trusted, anomaly
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -12,6 +12,7 @@ enum DeviceFilter: String, CaseIterable, Identifiable {
         case .offline: return "Offline"
         case .unknown: return "Unknown"
         case .trusted: return "Trusted"
+        case .anomaly: return "Anomaly ≥40"
         }
     }
 }
@@ -41,6 +42,8 @@ final class AppState: ObservableObject {
     @Published var isTestingConnection = false
     @Published var healthReport: HealthReportPayload?
     @Published var timeline: [TimelineItem] = []
+    @Published var idsStatus: IdsStatus?
+    @Published var idsSignals: [IdsSignal] = []
 
     private var accessToken: String?
     private var refreshToken: String?
@@ -88,6 +91,7 @@ final class AppState: ObservableObject {
             case .offline: if d.online { return false }
             case .unknown: if d.isKnown { return false }
             case .trusted: if !d.isTrusted { return false }
+            case .anomaly: if d.anomalyValue < 40 { return false }
             }
             if typeFilter != "all", (d.deviceType ?? "unknown") != typeFilter { return false }
             if q.isEmpty { return true }
@@ -296,6 +300,35 @@ final class AppState: ObservableObject {
 
     func runExposure() async {
         await runScanAction { try await $0.runExposure() }
+    }
+
+    func runIdsCheck() async {
+        guard let client = makeClient() else { return }
+        actionBusy = true
+        defer { actionBusy = false }
+        do {
+            let result = try await client.idsStatus()
+            persistSession(from: client)
+            idsStatus = result
+            idsSignals = result.signals
+            overview = try await client.overview()
+            devices = try await client.devices()
+            findings = try await client.findings().filter { $0.status == "open" }
+            let n = result.signals.count
+            statusMessage = n > 0
+                ? "IDS: \(n) signal(s), \(result.highAnomalyDevices) high-anomaly"
+                : "IDS clear · \(result.highAnomalyDevices) high-anomaly · baselines +\(result.baselinesCaptured)"
+            persistCache()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func captureBaselines() async {
+        await runAction { client in
+            let result = try await client.captureBaselines()
+            statusMessage = result.message
+        }
     }
 
     func confirmConsent(subnet: String) async {

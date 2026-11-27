@@ -6,7 +6,7 @@ NetScanner can inventory several RFC1918 ranges in one agent.
 
 Set a comma-separated list in any of:
 
-- Dashboard **Settings → Subnets**
+- Dashboard **Settings → Network → Subnets**
 - Consent banner subnet field
 - Env bootstrap: `NETSCANNER_SUBNET=192.168.1.0/24, 192.168.86.0/24`
 

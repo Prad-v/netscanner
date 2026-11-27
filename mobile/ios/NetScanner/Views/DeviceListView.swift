@@ -97,9 +97,11 @@ private struct DeviceRow: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Theme.text)
                 Spacer()
-                Text("\(Int(device.riskScore))")
+                Text("R \(Int(device.riskScore)) · A \(Int(device.anomalyValue))")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(device.riskScore >= 60 ? Theme.danger : Theme.muted)
+                    .foregroundStyle(
+                        device.anomalyValue >= 40 || device.riskScore >= 60 ? Theme.danger : Theme.muted
+                    )
             }
             Text("\(device.ip) · \(device.deviceType ?? "unknown") · \(device.vendor ?? "—")")
                 .font(.caption)
@@ -117,6 +119,7 @@ private struct DeviceRow: View {
         if device.isTrusted { parts.append("trusted") }
         else if device.isKnown { parts.append("known") }
         else { parts.append("unknown") }
+        if device.anomalyValue >= 40 { parts.append("anomaly") }
         if let os = device.osGuess { parts.append(os) }
         return parts.joined(separator: " · ")
     }

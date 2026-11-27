@@ -47,11 +47,20 @@ class DeviceOut(BaseModel):
     is_trusted: bool
     alert_muted: bool = False
     identity_confidence: float = 1.0
+    anomaly_score: float = 0.0
+    baseline_ports_json: str | None = None
+    baseline_captured_at: datetime | None = None
     notes: str | None
     first_seen: datetime
     last_seen: datetime
     online: bool
     risk_score: float
+    link_type: str | None = None  # wired|wireless
+    wifi_ssid: str | None = None
+    wifi_ap: str | None = None
+    wifi_signal: float | None = None
+    wifi_channel: int | None = None
+    wifi_band: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -181,12 +190,26 @@ class OverviewOut(BaseModel):
     last_scan_count: int = 0
     last_scan_subnet: str | None = None
     wifi_ssid: str | None = None
+    wifi_security: str | None = None
+    wifi_band: str | None = None
+    wifi_channel: int | None = None
+    wifi_source: str | None = None
+    wireless_count: int = 0
+    wired_count: int = 0
+    unknown_wireless_count: int = 0
     discovery_interval_sec: int = 1800
     probes_enabled: int = 7
     probes_total: int = 7
     wan_up: bool | None = None
     wan_latency_ms: float | None = None
     dns_ok: bool | None = None
+    high_anomaly_count: int = 0
+    ids_open_findings: int = 0
+    pulse_level: str = "healthy"
+    pulse_label: str = "Healthy"
+    pulse_summary: str = ""
+    attention_count: int = 0
+    attention_items: list[dict[str, str]] = []
 
 
 class WifiCheckOut(BaseModel):
@@ -199,7 +222,51 @@ class WifiCheckOut(BaseModel):
 
 class WifiChecklistOut(BaseModel):
     ssid: str | None = None
+    security: str | None = None
+    bssid: str | None = None
+    channel: int | None = None
+    band: str | None = None
+    source: str | None = None
     checks: list[WifiCheckOut]
+
+
+class WifiStatusOut(BaseModel):
+    ssid: str | None = None
+    bssid: str | None = None
+    security: str | None = None
+    channel: int | None = None
+    band: str | None = None
+    signal_dbm: float | None = None
+    signal_pct: float | None = None
+    link: str | None = None
+    iface: str | None = None
+    source: str = "none"
+    detail: str | None = None
+
+
+class AccessPointOut(BaseModel):
+    id: int
+    ap_id: str
+    name: str | None = None
+    mac: str | None = None
+    model: str | None = None
+    ip: str | None = None
+    adopted: bool | None = None
+    state: str | None = None
+    clients: int | None = None
+    radios: list[dict[str, Any]] | None = None
+    source: str = "unifi"
+    first_seen: str | None = None
+    last_seen: str | None = None
+
+
+class WifiSignalPointOut(BaseModel):
+    sampled_at: str
+    signal: float | None = None
+    ssid: str | None = None
+    ap: str | None = None
+    channel: int | None = None
+    band: str | None = None
 
 
 class ScanTriggerOut(BaseModel):
@@ -417,6 +484,27 @@ class SyncImportRequest(BaseModel):
 class SyncImportOut(BaseModel):
     updated: int
     created: int
+    message: str
+
+
+class IdsSignalOut(BaseModel):
+    kind: str
+    severity: str
+    title: str
+    detail: str
+    device_id: int | None = None
+    recommended_action: str | None = None
+
+
+class IdsStatusOut(BaseModel):
+    signals: list[IdsSignalOut] = []
+    arp_neighbors: int = 0
+    baselines_captured: int = 0
+    high_anomaly_devices: int = 0
+
+
+class IdsBaselineOut(BaseModel):
+    captured: int
     message: str
 
 

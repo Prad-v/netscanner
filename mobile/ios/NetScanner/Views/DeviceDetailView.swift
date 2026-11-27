@@ -53,6 +53,8 @@ struct DeviceDetailView: View {
             osGuess: seed.osGuess, protocols: seed.protocols, isKnown: seed.isKnown,
             isTrusted: seed.isTrusted, notes: seed.notes, firstSeen: seed.firstSeen,
             lastSeen: seed.lastSeen, online: seed.online, riskScore: seed.riskScore,
+            anomalyScore: seed.anomalyScore, baselinePortsJson: seed.baselinePortsJson,
+            baselineCapturedAt: seed.baselineCapturedAt,
             exposures: nil, recentEvents: nil, presence: nil
         )
     }
@@ -112,6 +114,13 @@ struct DeviceDetailView: View {
             gridRow("OS", d.osGuess ?? "—")
             gridRow("Protocols", d.protocols ?? "—")
             gridRow("Risk", "\(Int(d.riskScore))")
+            gridRow("Anomaly", "\(Int(d.anomalyValue))")
+            gridRow(
+                "Baseline",
+                d.baselinePortsJson?.isEmpty == false
+                    ? (d.baselinePortsJson ?? "—")
+                    : (d.isTrusted ? "not captured yet" : "—")
+            )
             gridRow("First seen", d.firstSeen)
             gridRow("Last seen", d.lastSeen)
         }

@@ -17,9 +17,9 @@ This will:
 
 Paste `NETSCANNER_API_TOKEN` from `.env` once in the UI. Re-scan anytime with `make discover`.
 
-Use the dashboard **Settings** tab to change subnet, cadence, enrichment probes, alerts, firewall, and demo flags — values persist in SQLite (`app_settings`). **Health** / **Timeline** cover weekly-style reports and investigation. See [settings-and-sqlite.md](settings-and-sqlite.md) and [commercial-features.md](commercial-features.md).
+Use the dashboard **Settings** page (section tabs: Network, Cadence, Firewall, Retention, Probes, Alerts, Demo, Users) to change subnet, cadence, enrichment probes, alerts, firewall, and demo flags — values persist in SQLite (`app_settings`). **Health** / **Timeline** cover weekly-style reports and investigation. Use **IDS check** after trusting devices and running an exposure scan to catch port drift, ARP conflicts, and DNS anomalies. See [settings-and-sqlite.md](settings-and-sqlite.md), [commercial-features.md](commercial-features.md), and [ids.md](ids.md).
 
-The dashboard UI includes a live status chip, clickable metric filters, a slide-over device drawer, toast feedback, and auto-refresh every 45s while the Dashboard tab is open.
+The dashboard **home** opens with a quick-insights strip: network pulse (healthy / attention / risk), Needs attention, Recent activity (24h), and a Network snapshot (Wi‑Fi, WAN, last scan). Clickable metric filters, the device inventory table, findings, IDS, and exposures sit below. Also included: live status chip, slide-over device drawer, toast feedback, and auto-refresh every 45s while the Dashboard tab is open. Pulse fields are also on `GET /api/v1/overview` (`pulse_level`, `attention_items`).
 
 Discovery merges host ARP with Bonjour (`dns-sd`) and DHCP lease hostnames (local file and/or UniFi/OPNsense), then enriches vendors/types. From the dashboard you can rename devices, filter/search, ping/traceroute/WoL, quarantine/pause via firewall adapters, and export JSON/CSV. Optional join/leave webhooks: `NETSCANNER_NOTIFY_WEBHOOK_URL`. See [tools-and-export.md](tools-and-export.md) and [alerts-and-names.md](alerts-and-names.md).
 
@@ -57,7 +57,7 @@ When no neighbors are visible, the agent falls back to **synthetic demo hosts** 
 
 Configure LAN discovery cadence in either place (same setting):
 
-1. **Dashboard → Settings → Cadence** — presets for 15 / 30 / 60 min / 2 hours  
+1. **Dashboard → Settings → Cadence** tab — presets for 15 / 30 / 60 min / 2 hours  
 2. **`.env`**: `NETSCANNER_DISCOVERY_INTERVAL_SEC=1800`
 
 `make local` syncs the `.env` value into Settings. `make watch-discover` re-reads Settings each cycle (fallback: `.env`, then 1800).

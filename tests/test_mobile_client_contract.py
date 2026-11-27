@@ -10,6 +10,13 @@ OVERVIEW_REQUIRED = {
     "high_risk_exposures",
     "scanning_enabled",
     "firewall_provider",
+    "high_anomaly_count",
+    "ids_open_findings",
+    "pulse_level",
+    "pulse_label",
+    "pulse_summary",
+    "attention_count",
+    "attention_items",
 }
 
 DEVICE_REQUIRED = {
@@ -23,6 +30,9 @@ DEVICE_REQUIRED = {
     "last_seen",
     "online",
     "risk_score",
+    "anomaly_score",
+    "baseline_ports_json",
+    "baseline_captured_at",
 }
 
 FINDING_REQUIRED = {
@@ -78,6 +88,21 @@ async def test_devices_findings_events_contract(client, auth_headers):
     for row in events.json():
         missing = EVENT_REQUIRED - set(row)
         assert not missing, f"event missing keys: {missing}"
+
+
+@pytest.mark.asyncio
+async def test_ids_contract_for_mobile(client, auth_headers):
+    status = await client.get("/api/v1/ids/status", headers=auth_headers)
+    assert status.status_code == 200, status.text
+    body = status.json()
+    for key in ("signals", "arp_neighbors", "baselines_captured", "high_anomaly_devices"):
+        assert key in body
+    assert isinstance(body["signals"], list)
+
+    baseline = await client.post("/api/v1/ids/baseline", headers=auth_headers, json={})
+    assert baseline.status_code == 200, baseline.text
+    assert "captured" in baseline.json()
+    assert "message" in baseline.json()
 
 
 @pytest.mark.asyncio

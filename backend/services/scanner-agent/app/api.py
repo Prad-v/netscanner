@@ -46,6 +46,9 @@ from app.schemas import (
     HouseholdUserCreate,
     HouseholdUserOut,
     HouseholdUserUpdate,
+    IdsBaselineOut,
+    IdsSignalOut,
+    IdsStatusOut,
     IngestHostsRequest,
     IngestHostsResponse,
     MacHistoryOut,
@@ -62,10 +65,20 @@ from app.schemas import (
     ToolResultOut,
     WifiCheckOut,
     WifiChecklistOut,
+    WifiSignalPointOut,
+    WifiStatusOut,
+    AccessPointOut,
 )
 from app.identity import list_mac_history
 from app.wan_health import latest_wan, sample_wan
 from app.wifi_security import build_wifi_checklist
+from app.wireless import (
+    access_point_to_dict,
+    apply_live_status_to_settings,
+    resolve_wifi_status,
+    signal_timeline,
+    sync_access_points,
+)
 from app.tools import ping_host, traceroute_host, wake_on_lan
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
@@ -206,7 +219,7 @@ async def post_consent(
 @router.get("/devices", response_model=list[DeviceOut])
 async def list_devices(session: AsyncSession = Depends(get_session)) -> list[DeviceOut]:
     rows = (await session.execute(select(Device).order_by(Device.risk_score.desc()))).scalars().all()
-    return [DeviceOut.model_validate(r) for r in rows]
+    return [DeviceOut(**services.device_to_out_dict(r)) for r in rows]
 
 
 @router.get("/devices/{device_id}", response_model=DeviceOut)
@@ -214,7 +227,7 @@ async def get_device(device_id: int, session: AsyncSession = Depends(get_session
     row = await session.get(Device, device_id)
     if not row:
         raise HTTPException(status_code=404, detail="Device not found")
-    return DeviceOut.model_validate(row)
+    return DeviceOut(**services.device_to_out_dict(row))
 
 
 @router.get("/devices/{device_id}/detail", response_model=DeviceDetailOut)
@@ -245,7 +258,7 @@ async def get_device_detail(
             enrichment_json = None
     presence = await services.presence_timeline(session, device_id, days=days)
     history = await list_mac_history(session, device_id)
-    base = DeviceOut.model_validate(row).model_dump()
+    base = services.device_to_out_dict(row)
     return DeviceDetailOut(
         **base,
         enrichment=row.enrichment,
@@ -270,6 +283,14 @@ async def get_device_presence(
     return [PresencePointOut(**p) for p in points]
 
 
+@router.get("/wifi/status", response_model=WifiStatusOut)
+async def wifi_status(
+    settings: Settings = Depends(runtime_settings),
+) -> WifiStatusOut:
+    status = await resolve_wifi_status(settings)
+    return WifiStatusOut(**status.to_dict())
+
+
 @router.get("/wifi/checklist", response_model=WifiChecklistOut)
 async def wifi_checklist(
     session: AsyncSession = Depends(get_session),
@@ -280,11 +301,51 @@ async def wifi_checklist(
         settings._wan_up_hint = wan.get("wan_up")  # type: ignore[attr-defined]
         settings._dns_ok_hint = wan.get("dns_ok")  # type: ignore[attr-defined]
         settings._wan_latency_hint = wan.get("wan_latency_ms")  # type: ignore[attr-defined]
-    checks = build_wifi_checklist(settings)
+    status = await resolve_wifi_status(settings)
+    apply_live_status_to_settings(settings, status)
+    stats = await services.wireless_checklist_stats(session, settings)
+    checks = build_wifi_checklist(settings, wifi=status, wireless_stats=stats)
     return WifiChecklistOut(
-        ssid=settings.wifi_ssid or None,
+        ssid=status.ssid or settings.wifi_ssid or None,
+        security=status.security,
+        bssid=status.bssid,
+        channel=status.channel,
+        band=status.band,
+        source=status.source,
         checks=[WifiCheckOut(**c.__dict__) for c in checks],
     )
+
+
+@router.get("/wifi/access-points", response_model=list[AccessPointOut])
+async def wifi_access_points(
+    refresh: bool = Query(default=False),
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(runtime_settings),
+) -> list[AccessPointOut]:
+    if refresh:
+        rows = await sync_access_points(session, settings)
+    else:
+        from app.models import AccessPoint
+
+        rows = list(
+            (await session.execute(select(AccessPoint).order_by(AccessPoint.name))).scalars().all()
+        )
+        if not rows:
+            rows = await sync_access_points(session, settings)
+    return [AccessPointOut(**access_point_to_dict(r)) for r in rows]
+
+
+@router.get("/devices/{device_id}/signal", response_model=list[WifiSignalPointOut])
+async def get_device_signal(
+    device_id: int,
+    hours: int = Query(default=48, ge=1, le=168),
+    session: AsyncSession = Depends(get_session),
+) -> list[WifiSignalPointOut]:
+    row = await session.get(Device, device_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Device not found")
+    points = await signal_timeline(session, device_id, hours=hours)
+    return [WifiSignalPointOut(**p) for p in points]
 
 
 @router.post("/scans/enrich", response_model=ScanTriggerOut)
@@ -314,7 +375,7 @@ async def patch_device(
         setattr(row, key, value)
     await session.commit()
     await session.refresh(row)
-    return DeviceOut.model_validate(row)
+    return DeviceOut(**services.device_to_out_dict(row))
 
 
 @router.post("/devices/{device_id}/disposition", response_model=DispositionOut)
@@ -342,7 +403,7 @@ async def device_disposition(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return DispositionOut(
-        device=DeviceOut.model_validate(result["device"]),
+        device=DeviceOut(**services.device_to_out_dict(result["device"])),
         action=result["action"],
         firewall_status=result.get("firewall_status"),
         message=result["message"],
@@ -683,7 +744,7 @@ async def export_devices(
             headers={"Content-Disposition": "attachment; filename=netscanner-devices.csv"},
         )
 
-    payload = [DeviceOut.model_validate(d).model_dump(mode="json") for d in rows]
+    payload = [DeviceOut(**services.device_to_out_dict(d)).model_dump(mode="json") for d in rows]
     return Response(
         content=json.dumps(payload, indent=2),
         media_type="application/json",
@@ -772,6 +833,33 @@ async def wan_sample_now(
         "wan_latency_ms": row.latency_ms,
         "detail": row.detail,
     }
+
+
+@router.get("/ids/status", response_model=IdsStatusOut)
+async def ids_status(
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(runtime_settings),
+) -> IdsStatusOut:
+    from app.ids import run_ids_checks
+
+    result = await run_ids_checks(session, settings)
+    return IdsStatusOut(
+        signals=[IdsSignalOut(**s) for s in result.get("signals") or []],
+        arp_neighbors=int(result.get("arp_neighbors") or 0),
+        baselines_captured=int(result.get("baselines_captured") or 0),
+        high_anomaly_devices=int(result.get("high_anomaly_devices") or 0),
+    )
+
+
+@router.post("/ids/baseline", response_model=IdsBaselineOut)
+async def ids_capture_baselines(
+    session: AsyncSession = Depends(get_session),
+    _admin: dict = Depends(require_admin),
+) -> IdsBaselineOut:
+    from app.ids import capture_baselines_for_trusted
+
+    n = await capture_baselines_for_trusted(session)
+    return IdsBaselineOut(captured=n, message=f"Captured baselines for {n} trusted device(s)")
 
 
 @router.get("/users", response_model=list[HouseholdUserOut])

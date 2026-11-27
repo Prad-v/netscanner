@@ -245,6 +245,13 @@ final class APIClient: @unchecked Sendable {
     func events(limit: Int = 50) async throws -> [DeviceEvent] { try await request("/events?limit=\(limit)") }
     func exposures() async throws -> [Exposure] { try await request("/exposures") }
     func wifiChecklist() async throws -> WifiChecklist { try await request("/wifi/checklist") }
+    func wifiStatus() async throws -> WifiStatus { try await request("/wifi/status") }
+    func wifiAccessPoints(refresh: Bool = false) async throws -> [AccessPoint] {
+        try await request("/wifi/access-points?refresh=\(refresh)")
+    }
+    func deviceSignal(id: Int, hours: Int = 48) async throws -> [WifiSignalPoint] {
+        try await request("/devices/\(id)/signal?hours=\(hours)")
+    }
     func scans(limit: Int = 50) async throws -> [ScanRun] { try await request("/scans?limit=\(limit)") }
     func settings() async throws -> AppSettings { try await request("/settings") }
     func consent() async throws -> ConsentStatus { try await request("/consent") }
@@ -309,6 +316,15 @@ final class APIClient: @unchecked Sendable {
 
     func runExposure() async throws -> ScanTrigger {
         try await request("/scans/exposure", method: "POST", body: [:])
+    }
+
+    func idsStatus() async throws -> IdsStatus {
+        try await request("/ids/status")
+    }
+
+    @discardableResult
+    func captureBaselines() async throws -> IdsBaselineResult {
+        try await request("/ids/baseline", method: "POST", body: [:])
     }
 
     func ping(deviceId: Int) async throws -> ToolResult {

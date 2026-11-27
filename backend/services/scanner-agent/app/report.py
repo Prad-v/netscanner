@@ -34,7 +34,13 @@ async def build_health_report(session: AsyncSession, settings: Settings) -> dict
         .all()
     )
     scan = (await session.execute(select(ScanState).limit(1))).scalar_one_or_none()
-    checks = build_wifi_checklist(settings)
+    from app.services import wireless_checklist_stats
+    from app.wireless import apply_live_status_to_settings, resolve_wifi_status
+
+    wifi = await resolve_wifi_status(settings)
+    apply_live_status_to_settings(settings, wifi)
+    stats = await wireless_checklist_stats(session, settings)
+    checks = build_wifi_checklist(settings, wifi=wifi, wireless_stats=stats)
     wifi_issues = [c for c in checks if c.status in {"warn", "fail", "unknown"}]
 
     last_scan = scan.last_scan_at.isoformat() + "Z" if scan and scan.last_scan_at else None

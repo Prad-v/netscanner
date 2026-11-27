@@ -42,6 +42,22 @@ from app.identity import (
 )
 from app.notify import notify_event
 from app.oui import brand_from_vendor, vendor_from_mac
+from app.wireless import (
+    alert_unexpected_ssids,
+    alert_unknown_wireless_clients,
+    guest_ssid_set,
+    resolve_wifi_status,
+    sample_wireless_from_devices,
+    sync_access_points,
+    wireless_fields_from_device,
+)
+from app.ids import (
+    baseline_ports_set,
+    handle_port_drift,
+    rescore_anomalies,
+    run_ids_checks,
+    set_baseline_from_open,
+)
 from app.risk import finding_for_exposure, finding_for_unknown_device, score_device
 from app.router_inventory import fetch_router_hosts, merge_host_lists
 from app.wifi_security import build_wifi_checklist
@@ -533,7 +549,7 @@ async def _merge_dhcp_into_hosts(
                     notes["dhcp_hostname"] = hint["hostname"]
                 if hint.get("mac"):
                     notes["dhcp_mac"] = hint["mac"]
-                for key in ("ssid", "ap", "signal", "router_client_id"):
+                for key in ("ssid", "ap", "signal", "router_client_id", "channel", "band"):
                     if hint.get(key):
                         notes[key] = hint[key]
                 if hint.get("wired") is not None:
@@ -598,6 +614,22 @@ async def enrich_devices(session: AsyncSession, settings: Settings) -> int:
             device.protocols = proto
             changed = True
         blob = enrichment_to_json(info)
+        # Preserve ingest/router wireless notes (link/ssid/ap/signal/…) across probe rewrites
+        if device.enrichment:
+            try:
+                prev = json.loads(device.enrichment) or {}
+                new_blob = json.loads(blob) or {}
+                prev_notes = prev.get("notes") if isinstance(prev.get("notes"), dict) else {}
+                new_notes = new_blob.setdefault("notes", {})
+                if not isinstance(new_notes, dict):
+                    new_notes = {}
+                    new_blob["notes"] = new_notes
+                for key, value in prev_notes.items():
+                    if key not in new_notes or new_notes.get(key) in (None, "", []):
+                        new_notes[key] = value
+                blob = json.dumps(new_blob)
+            except Exception:
+                pass
         if blob != device.enrichment:
             device.enrichment = blob
             changed = True
@@ -644,6 +676,11 @@ async def upsert_discovery(session: AsyncSession, settings: Settings) -> list[De
             session, discovered, subnet=subnet, replace=False, settings=settings
         )
         await enrich_devices(session, settings)
+        await sample_wireless_from_devices(session, settings)
+        await sync_access_points(session, settings)
+        await alert_unknown_wireless_clients(session, settings)
+        wifi = await resolve_wifi_status(settings)
+        await alert_unexpected_ssids(session, settings, wifi=wifi)
         await record_scan_success(
             session,
             source="agent-discovery",
@@ -784,6 +821,7 @@ async def run_exposure_scan(session: AsyncSession, settings: Settings) -> list[E
     now = datetime.utcnow()
     touched: set[tuple[int, int]] = set()
     new_ports = 0
+    drift_notify: list[tuple[str, str, str, dict]] = []
 
     for item in opens:
         device = device_by_ip.get(item.ip)
@@ -815,11 +853,12 @@ async def run_exposure_scan(session: AsyncSession, settings: Settings) -> list[E
             session.add(exposure)
             await session.flush()
             new_ports += 1
+            msg = f"New open port {item.port}/{item.protocol} ({profile.service_name}) on {device.ip}"
             await add_event(
                 session,
                 device_id=device.id,
                 event_type="exposure_new",
-                message=f"New open port {item.port}/{item.protocol} ({profile.service_name}) on {device.ip}",
+                message=msg,
                 severity=profile.severity,
             )
             if profile.severity in {"medium", "high", "critical"} and not device.is_trusted:
@@ -841,6 +880,29 @@ async def run_exposure_scan(session: AsyncSession, settings: Settings) -> list[E
                         status="open",
                     )
                 )
+            # Trusted device port drift (IDS-lite)
+            signal = await handle_port_drift(
+                session,
+                device,
+                port=item.port,
+                service=profile.service_name or str(item.port),
+                severity=profile.severity,
+            )
+            if signal and not getattr(device, "alert_muted", False):
+                drift_notify.append(
+                    (
+                        "port_drift",
+                        signal.detail,
+                        signal.severity,
+                        {
+                            "id": device.id,
+                            "ip": device.ip,
+                            "mac": device.mac,
+                            "is_known": device.is_known,
+                            "alert_muted": bool(getattr(device, "alert_muted", False)),
+                        },
+                    )
+                )
         else:
             was_closed = not existing.open
             existing.open = True
@@ -856,6 +918,29 @@ async def run_exposure_scan(session: AsyncSession, settings: Settings) -> list[E
                     message=f"Port {item.port} reopened on {device.ip}",
                     severity=profile.severity,
                 )
+                signal = await handle_port_drift(
+                    session,
+                    device,
+                    port=item.port,
+                    service=profile.service_name or str(item.port),
+                    severity=profile.severity,
+                    reopened=True,
+                )
+                if signal and not getattr(device, "alert_muted", False):
+                    drift_notify.append(
+                        (
+                            "port_drift",
+                            signal.detail,
+                            signal.severity,
+                            {
+                                "id": device.id,
+                                "ip": device.ip,
+                                "mac": device.mac,
+                                "is_known": device.is_known,
+                                "alert_muted": bool(getattr(device, "alert_muted", False)),
+                            },
+                        )
+                    )
         touched.add((device.id, item.port))
 
     # Close exposures not seen this run
@@ -871,7 +956,7 @@ async def run_exposure_scan(session: AsyncSession, settings: Settings) -> list[E
                 severity="info",
             )
 
-    # Rescore devices
+    # Rescore devices + anomaly
     devices = (
         await session.execute(select(Device).options(selectinload(Device.exposures)))
     ).scalars().all()
@@ -882,8 +967,20 @@ async def run_exposure_scan(session: AsyncSession, settings: Settings) -> list[E
             is_known=device.is_known,
             severities=sevs,
         )
+        # Capture first baseline for newly trusted devices after an exposure pass
+        if device.is_trusted and not getattr(device, "baseline_ports_json", None):
+            set_baseline_from_open(device)
+    rescore_anomalies(list(devices))
 
     await session.commit()
+    for event_type, message, severity, device_info in drift_notify:
+        await notify_event(
+            settings,
+            event_type=event_type,
+            message=message,
+            severity=severity,
+            device=device_info,
+        )
     open_rows = list(
         (await session.execute(select(Exposure).where(Exposure.open.is_(True)))).scalars().all()
     )
@@ -895,6 +992,7 @@ async def run_exposure_scan(session: AsyncSession, settings: Settings) -> list[E
         detail={
             "open_ports": len(open_rows),
             "new_ports": new_ports,
+            "port_drift_alerts": len(drift_notify),
             "targets": len(ips),
         },
     )
@@ -902,7 +1000,7 @@ async def run_exposure_scan(session: AsyncSession, settings: Settings) -> list[E
 
 
 async def run_monitor_pass(session: AsyncSession, settings: Settings) -> None:
-    """Lightweight pass: refresh discovery + mark stale devices."""
+    """Lightweight pass: refresh discovery + mark stale devices + IDS-lite checks."""
     try:
         await upsert_discovery(session, settings)
     except PermissionError:
@@ -942,6 +1040,23 @@ async def run_monitor_pass(session: AsyncSession, settings: Settings) -> None:
     await session.execute(delete(ScanRun).where(ScanRun.started_at < cutoff))
     await session.commit()
 
+    # Defensive IDS-lite: ARP/DHCP/DNS + anomaly rescore
+    try:
+        ids_result = await run_ids_checks(session, settings)
+    except Exception as exc:
+        logger.warning("IDS monitor pass failed: %s", exc)
+        return
+    for signal in ids_result.get("signals") or []:
+        if signal.get("severity") not in {"high", "critical"}:
+            continue
+        await notify_event(
+            settings,
+            event_type=signal.get("kind") or "ids_signal",
+            message=signal.get("detail") or signal.get("title") or "IDS signal",
+            severity=signal.get("severity") or "high",
+            device=None,
+        )
+
 
 async def apply_disposition(
     session: AsyncSession,
@@ -979,6 +1094,20 @@ async def apply_disposition(
             if "unknown" in f.title.lower() or "still present" in f.title.lower():
                 f.status = "resolved"
                 f.updated_at = datetime.utcnow()
+        # Snapshot current open ports as port-drift baseline
+        if baseline_ports_set(device) is None:
+            open_ports = list(
+                (
+                    await session.execute(
+                        select(Exposure.port).where(
+                            Exposure.device_id == device.id, Exposure.open.is_(True)
+                        )
+                    )
+                ).scalars().all()
+            )
+            device.baseline_ports_json = json.dumps(sorted({int(p) for p in open_ports}))
+            device.baseline_captured_at = datetime.utcnow()
+            message += " (port baseline captured)"
     elif action == "guest":
         device.is_known = True
         device.is_trusted = False
@@ -1178,6 +1307,23 @@ async def overview(session: AsyncSession, settings: Settings) -> dict:
         "last_scan_count": scan.last_scan_count,
         "last_scan_subnet": scan.last_scan_subnet,
         "wifi_ssid": settings.wifi_ssid or None,
+        "wireless_count": sum(
+            1
+            for d in devices
+            if d.online and wireless_fields_from_device(d).get("link_type") == "wireless"
+        ),
+        "wired_count": sum(
+            1
+            for d in devices
+            if d.online and wireless_fields_from_device(d).get("link_type") == "wired"
+        ),
+        "unknown_wireless_count": sum(
+            1
+            for d in devices
+            if d.online
+            and not d.is_known
+            and wireless_fields_from_device(d).get("link_type") == "wireless"
+        ),
         "discovery_interval_sec": int(settings.discovery_interval_sec),
         "probes_enabled": sum(
             1
@@ -1196,10 +1342,20 @@ async def overview(session: AsyncSession, settings: Settings) -> dict:
         "wan_up": None,
         "wan_latency_ms": None,
         "dns_ok": None,
+        "high_anomaly_count": sum(1 for d in devices if (getattr(d, "anomaly_score", 0) or 0) >= 40),
+        "ids_open_findings": sum(
+            1
+            for f in findings
+            if any(
+                k in (f.title or "").lower()
+                for k in ("port drift", "arp", "dhcp", "dns resolution", "mac mismatch")
+            )
+        ),
     }
 
 
 async def overview_with_wan(session: AsyncSession, settings: Settings) -> dict:
+    from app.insights import attention_items, network_pulse
     from app.wan_health import latest_wan
 
     data = await overview(session, settings)
@@ -1208,7 +1364,62 @@ async def overview_with_wan(session: AsyncSession, settings: Settings) -> dict:
         data["wan_up"] = wan.get("wan_up")
         data["wan_latency_ms"] = wan.get("wan_latency_ms")
         data["dns_ok"] = wan.get("dns_ok")
+    try:
+        wifi = await resolve_wifi_status(settings)
+        if wifi.ssid:
+            data["wifi_ssid"] = wifi.ssid
+        data["wifi_security"] = wifi.security
+        data["wifi_band"] = wifi.band
+        data["wifi_channel"] = wifi.channel
+        data["wifi_source"] = wifi.source
+    except Exception:
+        logging.getLogger(__name__).debug("live wifi status for overview failed", exc_info=True)
+    pulse = network_pulse(data)
+    data["pulse_level"] = pulse["level"]
+    data["pulse_label"] = pulse["label"]
+    data["pulse_summary"] = pulse["summary"]
+    data["attention_count"] = pulse["attention_count"]
+    data["attention_items"] = attention_items(data)
     return data
+
+
+def device_to_out_dict(device: Device) -> dict[str, Any]:
+    """Serialize a Device with wireless enrichment fields for API responses."""
+    from app.schemas import DeviceOut
+
+    base = DeviceOut.model_validate(device).model_dump()
+    base.update(wireless_fields_from_device(device))
+    return base
+
+
+async def wireless_checklist_stats(session: AsyncSession, settings: Settings) -> dict[str, Any]:
+    from app.models import AccessPoint
+
+    devices = list((await session.execute(select(Device))).scalars().all())
+    guests = guest_ssid_set(settings)
+    wireless = 0
+    guest_wireless = 0
+    unknown_wireless = 0
+    for d in devices:
+        if not d.online:
+            continue
+        fields = wireless_fields_from_device(d)
+        if fields.get("link_type") != "wireless":
+            continue
+        wireless += 1
+        ssid = (fields.get("wifi_ssid") or "").strip().lower()
+        if ssid and ssid in guests:
+            guest_wireless += 1
+        if not d.is_known:
+            unknown_wireless += 1
+    aps = list((await session.execute(select(AccessPoint))).scalars().all())
+    return {
+        "wireless_count": wireless,
+        "guest_wireless_count": guest_wireless,
+        "unknown_wireless_count": unknown_wireless,
+        "ap_count": len(aps),
+        "ap_online": sum(1 for a in aps if (a.state or "").lower() in {"online", "1", "connected"}),
+    }
 
 
 async def record_firewall_action(

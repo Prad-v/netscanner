@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     # Optional Wi‑Fi checklist hints (set by prepare-local-env when known)
     wifi_ssid: str = ""
     wifi_security: str = ""  # e.g. wpa3|wpa2|wpa|open|unknown
+    # Comma-separated guest / IoT SSIDs (segregation checks)
+    wifi_guest_ssids: str = ""
+    # Comma-separated SSIDs the agent expects to join (unexpected association alert)
+    wifi_expected_ssids: str = ""
+    # Raise findings for unknown wireless clients seen via router inventory
+    wifi_alert_unknown_clients: bool = True
 
     history_days: int = 90
     presence_days: int = 14

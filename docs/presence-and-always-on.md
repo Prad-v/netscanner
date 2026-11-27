@@ -38,13 +38,17 @@ Compose overlay: `docker-compose.host.yml` (`network_mode: host`).
 
 When `NETSCANNER_FIREWALL_PROVIDER` is `unifi` or `opnsense` and URL/key are set, NetScanner merges router client/DHCP lists into discovery (`NETSCANNER_ROUTER_INVENTORY=true` by default).
 
-## Wi‑Fi checklist
+## Wi‑Fi checklist & wireless
 
-`GET /api/v1/wifi/checklist` — high-level hardening hints (encryption/WPS/guest/admin). Set:
+See [wifi-and-wireless.md](wifi-and-wireless.md) for live status, AP inventory, signal history, and unknown-client alerts.
+
+Quick checklist:
 
 ```bash
 NETSCANNER_WIFI_SSID=MyHome
 NETSCANNER_WIFI_SECURITY=wpa3
+NETSCANNER_WIFI_GUEST_SSIDS=Guest,IoT
+NETSCANNER_WIFI_EXPECTED_SSIDS=MyHome
 ```
 
 `make local` / prepare-local-env best-effort fills SSID on macOS.

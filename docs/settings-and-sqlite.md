@@ -30,7 +30,7 @@ On first start, values from `.env` / Compose seed `app_settings`. After that, th
 
 ### Enrichment probes
 
-Toggle which fingerprints run during enrich / discovery (Dashboard → Settings → Enrichment probes). OUI vendor lookup always runs.
+Toggle which fingerprints run during enrich / discovery (Dashboard → Settings → Probes). OUI vendor lookup always runs.
 
 | Setting | Probe |
 |---------|--------|
@@ -73,6 +73,21 @@ Dashboard tabs:
 1. **Dashboard** — devices / findings / exposures  
 2. **Scan history** — rows from `scan_runs`  
 3. **Settings** — edit DB-backed config  
+
+### Settings sub-tabs
+
+The Settings page is split into section tabs (Save changes stays available on config tabs and writes the whole form):
+
+| Tab | Contents |
+|-----|----------|
+| **Network** | Host, port, data dir, subnets, ownership confirmation |
+| **Cadence** | Discovery / exposure / monitor intervals and presets |
+| **Firewall** | Provider, URL, API key, TLS verify |
+| **Retention** | History days and log level |
+| **Probes** | Enrichment probe toggles |
+| **Alerts** | Webhooks, quiet hours, MQTT, WAN checks, sync |
+| **Demo** | Force demo hosts / skip ping sweep |
+| **Users** | Household JWT users and roster import/export |
 
 ## Local / Pi
 

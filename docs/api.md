@@ -42,13 +42,17 @@ Public/non-RFC1918 subnets are rejected. Multiple private CIDRs may be comma / s
 
 ## Overview & inventory
 
-- `GET /api/v1/overview`
+- `GET /api/v1/overview` — counters plus home pulse (`pulse_level`, `pulse_label`, `pulse_summary`, `attention_count`, `attention_items`) for the quick-insights dashboard
 - `GET /api/v1/devices`
 - `GET /api/v1/devices/{id}`
 - `GET /api/v1/devices/{id}/detail` — Fing-like detail (+ presence strip, exposures, events)
 - `GET /api/v1/devices/{id}/presence?days=7` — hourly online/offline samples
 - `PATCH /api/v1/devices/{id}` — `{ "display_name": "Kid iPad", "owner": "Alex", "is_known": true, "is_trusted": true, "notes": "..." }`
-- `GET /api/v1/wifi/checklist` — defensive Wi‑Fi hardening checklist
+- `GET /api/v1/wifi/status` — live Wi‑Fi association (SSID/BSSID/security/channel/band)
+- `GET /api/v1/wifi/checklist` — defensive Wi‑Fi hardening checklist (uses live status when available)
+- `GET /api/v1/wifi/access-points?refresh=false` — own AP inventory (UniFi)
+- `GET /api/v1/devices/{id}/signal?hours=48` — wireless signal / roam samples
+- Device list/detail include `link_type`, `wifi_ssid`, `wifi_ap`, `wifi_signal`, `wifi_channel`, `wifi_band`
 - `GET /api/v1/devices/{id}/exposures`
 - `GET /api/v1/exposures`
 - `GET /api/v1/findings`
@@ -64,6 +68,8 @@ Public/non-RFC1918 subnets are rejected. Multiple private CIDRs may be comma / s
 - `GET /api/v1/reports/health` — network health report
 - `GET /api/v1/timeline` — investigation feed
 - `POST /api/v1/wan/sample` — run WAN/DNS check now
+- `GET /api/v1/ids/status` — run IDS-lite checks (ARP/DHCP/DNS + anomaly rescore)
+- `POST /api/v1/ids/baseline` — capture port baselines for trusted devices missing one (admin)
 - `GET|POST|PATCH|DELETE /api/v1/users` — household users (admin)
 - `GET /api/v1/sync/export` · `POST /api/v1/sync/import` — encrypted roster backup
 

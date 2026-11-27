@@ -28,6 +28,9 @@ env:
   NETSCANNER_JWT_ISSUER: "netscanner"
   NETSCANNER_JWT_ACCESS_TTL_SEC: "3600"
   NETSCANNER_JWT_REFRESH_TTL_SEC: "2592000"
+  NETSCANNER_WIFI_ALERT_UNKNOWN_CLIENTS: "true"
+  NETSCANNER_WIFI_GUEST_SSIDS: ""
+  NETSCANNER_WIFI_EXPECTED_SSIDS: ""
 
 # Secrets should be supplied via sealed-secret / external secret in production.
 apiToken: ""

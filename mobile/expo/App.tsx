@@ -18,6 +18,8 @@ import {
   Device,
   Event,
   Finding,
+  IdsSignal,
+  IdsStatus,
   NetScannerClient,
   Overview,
   SessionTokens,
@@ -30,7 +32,7 @@ const CACHE_KEY = "netscanner.companion.cache.v1";
 const CREDS_KEY = "netscanner.companion.creds.v1";
 const SESSION_KEY = "netscanner.companion.session.v1";
 
-type Tab = "devices" | "findings" | "events" | "home" | "health" | "timeline";
+type Tab = "devices" | "findings" | "events" | "home" | "health" | "timeline" | "ids";
 
 type CacheBlob = {
   overview: Overview | null;
@@ -60,7 +62,11 @@ export default function App() {
   const [timeline, setTimeline] = useState<
     { kind: string; title: string; detail: string; created_at: string; device_id?: number }[]
   >([]);
+  const [idsStatus, setIdsStatus] = useState<IdsStatus | null>(null);
+  const [idsSignals, setIdsSignals] = useState<IdsSignal[]>([]);
+  const [idsBusy, setIdsBusy] = useState(false);
   const [query, setQuery] = useState("");
+  const [deviceFilter, setDeviceFilter] = useState<"all" | "anomaly">("all");
 
   const client = useMemo(() => {
     if (!url.trim() || !token.trim()) return null;
@@ -211,17 +217,48 @@ export default function App() {
     }
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps -- connect once when ready flips
 
+  const runIds = useCallback(async () => {
+    if (!client) return;
+    setIdsBusy(true);
+    setError("");
+    try {
+      const r = await client.idsStatus();
+      setIdsStatus(r);
+      setIdsSignals(r.signals || []);
+      await reload();
+    } catch (err) {
+      setError(String((err as Error).message || err));
+    } finally {
+      setIdsBusy(false);
+    }
+  }, [client, reload]);
+
+  const captureBaselines = useCallback(async () => {
+    if (!client) return;
+    setIdsBusy(true);
+    setError("");
+    try {
+      await client.captureBaselines();
+      await reload();
+    } catch (err) {
+      setError(String((err as Error).message || err));
+    } finally {
+      setIdsBusy(false);
+    }
+  }, [client, reload]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return devices;
-    return devices.filter((d) =>
-      [d.display_name, d.hostname, d.owner, d.ip, d.mac, d.vendor, d.device_type]
+    return devices.filter((d) => {
+      if (deviceFilter === "anomaly" && !(Number(d.anomaly_score || 0) >= 40)) return false;
+      if (!q) return true;
+      return [d.display_name, d.hostname, d.owner, d.ip, d.mac, d.vendor, d.device_type]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
-        .includes(q),
-    );
-  }, [devices, query]);
+        .includes(q);
+    });
+  }, [devices, query, deviceFilter]);
 
   if (!ready) {
     return (
@@ -324,7 +361,7 @@ export default function App() {
       </View>
 
       <View style={styles.tabs}>
-        {(["home", "devices", "health", "timeline", "findings", "events"] as Tab[]).map((t) => (
+        {(["home", "devices", "ids", "health", "timeline", "findings", "events"] as Tab[]).map((t) => (
           <Pressable
             key={t}
             style={[styles.tab, tab === t && styles.tabOn]}
@@ -338,6 +375,9 @@ export default function App() {
               }
               if (t === "timeline" && client) {
                 void client.timeline(7).then(setTimeline);
+              }
+              if (t === "ids" && client) {
+                void runIds();
               }
             }}
           >
@@ -363,6 +403,11 @@ export default function App() {
                   .filter(Boolean)
                   .join(" · ")
               : "Pull devices tab to sync"}
+          </Text>
+          <Text style={styles.cardBody}>
+            {overview
+              ? `Anomaly ≥40: ${overview.high_anomaly_count ?? 0} · IDS findings: ${overview.ids_open_findings ?? 0}`
+              : ""}
           </Text>
           <View style={styles.row}>
             <Pressable
@@ -399,7 +444,64 @@ export default function App() {
               <Text style={styles.smallBtnText}>Refresh</Text>
             </Pressable>
           </View>
+          <View style={styles.row}>
+            <Pressable style={styles.smallBtn} onPress={() => void runIds()} disabled={idsBusy}>
+              <Text style={styles.smallBtnText}>{idsBusy ? "IDS…" : "IDS check"}</Text>
+            </Pressable>
+            <Pressable style={styles.smallBtn} onPress={() => void captureBaselines()} disabled={idsBusy}>
+              <Text style={styles.smallBtnText}>Baselines</Text>
+            </Pressable>
+            <Pressable
+              style={styles.smallBtn}
+              onPress={() => {
+                setDeviceFilter("anomaly");
+                setTab("devices");
+              }}
+            >
+              <Text style={styles.smallBtnText}>Anomaly list</Text>
+            </Pressable>
+          </View>
         </View>
+      ) : tab === "ids" ? (
+        <FlatList
+          data={idsSignals}
+          keyExtractor={(item, idx) => `${item.kind}-${item.title}-${idx}`}
+          refreshControl={
+            <RefreshControl refreshing={idsBusy || loading} onRefresh={() => void runIds()} tintColor="#3ecf8e" />
+          }
+          contentContainerStyle={{ padding: 12 }}
+          ListHeaderComponent={
+            <View style={{ gap: 8, marginBottom: 10 }}>
+              <Text style={styles.cardTitle}>IDS-lite</Text>
+              <Text style={styles.cardBody}>
+                {idsStatus
+                  ? `${idsStatus.signals.length} signal(s) · ${idsStatus.high_anomaly_devices} high-anomaly · ARP neighbors ${idsStatus.arp_neighbors}`
+                  : "Pull to run ARP / DHCP / DNS checks"}
+              </Text>
+              <View style={styles.row}>
+                <Pressable style={styles.smallBtn} onPress={() => void runIds()} disabled={idsBusy}>
+                  <Text style={styles.smallBtnText}>{idsBusy ? "Running…" : "Run IDS"}</Text>
+                </Pressable>
+                <Pressable style={styles.smallBtn} onPress={() => void captureBaselines()} disabled={idsBusy}>
+                  <Text style={styles.smallBtnText}>Capture baselines</Text>
+                </Pressable>
+              </View>
+            </View>
+          }
+          ListEmptyComponent={<Text style={styles.sub}>No active IDS signals</Text>}
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>
+                [{item.severity}] {item.kind}
+              </Text>
+              <Text style={styles.cardBody}>{item.title}</Text>
+              <Text style={styles.cardBody}>{item.detail}</Text>
+              {item.recommended_action ? (
+                <Text style={styles.cardBody}>{item.recommended_action}</Text>
+              ) : null}
+            </View>
+          )}
+        />
       ) : tab === "devices" ? (
         <>
           <TextInput
@@ -410,6 +512,20 @@ export default function App() {
             onChangeText={setQuery}
             autoCapitalize="none"
           />
+          <View style={[styles.row, { paddingHorizontal: 12 }]}>
+            <Pressable
+              style={[styles.smallBtn, deviceFilter === "all" && styles.dangerBtn]}
+              onPress={() => setDeviceFilter("all")}
+            >
+              <Text style={styles.smallBtnText}>All</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.smallBtn, deviceFilter === "anomaly" && styles.dangerBtn]}
+              onPress={() => setDeviceFilter("anomaly")}
+            >
+              <Text style={styles.smallBtnText}>Anomaly ≥40</Text>
+            </Pressable>
+          </View>
           <FlatList
             data={filtered}
             keyExtractor={(item) => String(item.id)}
@@ -429,8 +545,9 @@ export default function App() {
                 </Text>
                 <Text style={styles.cardBody}>
                   {item.owner ? `owner ${item.owner} · ` : ""}
-                  risk {item.risk_score}
+                  risk {item.risk_score} · anomaly {item.anomaly_score ?? 0}
                   {item.is_trusted ? " · trusted" : item.is_known ? " · known" : " · unknown"}
+                  {item.baseline_ports_json ? ` · baseline ${item.baseline_ports_json}` : ""}
                 </Text>
                 <View style={styles.row}>
                   <Pressable
@@ -526,7 +643,7 @@ export default function App() {
                 {overview
                   ? `WAN ${overview.wan_up == null ? "—" : overview.wan_up ? "up" : "down"} · DNS ${
                       overview.dns_ok == null ? "—" : overview.dns_ok ? "ok" : "fail"
-                    } · ${overview.wan_latency_ms != null ? `${Math.round(overview.wan_latency_ms)} ms` : "—"}`
+                    } · ${overview.wan_latency_ms != null ? `${Math.round(overview.wan_latency_ms)} ms` : "—"} · anomaly ${overview.high_anomaly_count ?? 0} · IDS ${overview.ids_open_findings ?? 0}`
                   : "Pull to refresh"}
               </Text>
               <Text style={[styles.cardBody, { fontFamily: "monospace", marginTop: 8 }]}>

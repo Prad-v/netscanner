@@ -23,7 +23,7 @@ make device    # install on iPhone
 
 Bakes agent URL + API token into the binary, installs via `xcodebuild` + `devicectl`, then exchanges for a JWT session (`/api/v1/auth/token`).
 
-Dashboard parity tabs: **Home** (stats, scans, Wi‑Fi, findings, exposures, events), **Devices** (detail/tools/firewall), **Scans**, **Settings**. **Test connection** verifies the agent is reachable and credentials work before syncing. Offline cache of the last successful snapshot.
+Dashboard parity tabs: **Home** (stats incl. anomaly/IDS, Discover/Enrich/Exposure/**IDS**/Baselines, Wi‑Fi, IDS signals, findings, exposures, events), **Devices** (anomaly filter + score/baseline on detail), **Health**, **Timeline**, **Scans**, **Settings**. **Test connection** verifies the agent is reachable and credentials work before syncing. Offline cache of the last successful snapshot.
 
 **App lock (enforced):** Face ID / passcode by default; Sign in with Apple; optional Google (`NETSCANNER_GOOGLE_IOS_CLIENT_ID`). See [docs/mobile-app-lock.md](../docs/mobile-app-lock.md).
 
@@ -33,7 +33,7 @@ Dashboard parity tabs: **Home** (stats, scans, Wi‑Fi, findings, exposures, eve
 make expo
 ```
 
-`mobile/expo/App.tsx` loads overview, devices, findings, and events via `mobile/shared/netscannerClient.ts` (JWT bootstrap). See [docs/jwt-auth.md](../docs/jwt-auth.md).
+`mobile/expo/App.tsx` loads overview, devices, findings, events, health, timeline, and **IDS** via `mobile/shared/netscannerClient.ts` (JWT bootstrap). Same IDS check / baselines / anomaly surfaces as the web dashboard. See [docs/jwt-auth.md](../docs/jwt-auth.md) and [docs/ids.md](../docs/ids.md).
 
 ## Local Network notes
 
