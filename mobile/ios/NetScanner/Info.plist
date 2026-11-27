@@ -25,23 +25,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>NetScanner connects to your home scanner agent on the local Wi‑Fi.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>NetScanner uses Face ID to unlock the companion before showing your home network data.</string>
-	<key>GIDClientID</key>
-	<string>$(NETSCANNER_GOOGLE_IOS_CLIENT_ID)</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>google-oauth</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>$(NETSCANNER_GOOGLE_URL_SCHEME)</string>
-			</array>
-		</dict>
-	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>NetScanner connects to your home scanner agent on the local Wi‑Fi.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 </dict>

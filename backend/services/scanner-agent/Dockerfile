@@ -38,4 +38,8 @@ FROM base AS test
 COPY backend/services/scanner-agent/requirements-dev.txt .
 RUN pip install -r requirements-dev.txt
 COPY tests /app/tests
+# Mobile app-lock contract checks read these paths from the repo root.
+COPY docs /app/docs
+COPY mobile/ios/NetScanner/Info.plist /app/mobile/ios/NetScanner/Info.plist
+COPY mobile/ios/NetScanner/NetScanner.entitlements /app/mobile/ios/NetScanner/NetScanner.entitlements
 CMD ["pytest", "-q", "/app/tests"]

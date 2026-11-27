@@ -7,7 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/styles.css" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <link rel="stylesheet" href="/assets/styles.css?v=commercial-1" />
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
@@ -40,6 +41,8 @@
 
   <nav class="tabs" aria-label="Views">
     <button type="button" class="tab active" data-view="dashboard">Dashboard</button>
+    <button type="button" class="tab" data-view="health">Health</button>
+    <button type="button" class="tab" data-view="timeline">Timeline</button>
     <button type="button" class="tab" data-view="scans">Scan history</button>
     <button type="button" class="tab" data-view="settings">Settings</button>
   </nav>
@@ -201,6 +204,36 @@
     </section>
   </main>
 
+  <main id="view-health" class="view-panel hidden">
+    <section class="panel-surface">
+      <div class="panel-head">
+        <div>
+          <h2>Network health</h2>
+          <p class="muted">Unknowns, exposures, Wi‑Fi checklist, WAN sample</p>
+        </div>
+        <div class="row">
+          <button type="button" class="secondary" id="refreshHealth">Refresh</button>
+          <button type="button" id="notifyHealth">Send to webhook</button>
+        </div>
+      </div>
+      <p id="healthSummary" class="muted">Loading…</p>
+      <pre class="notes" id="healthMarkdown"></pre>
+    </section>
+  </main>
+
+  <main id="view-timeline" class="view-panel hidden">
+    <section class="panel-surface">
+      <div class="panel-head">
+        <div>
+          <h2>Investigation timeline</h2>
+          <p class="muted">Events, findings, firewall actions, scans</p>
+        </div>
+        <button type="button" class="secondary" id="refreshTimeline">Refresh</button>
+      </div>
+      <div id="timelineList" class="list"></div>
+    </section>
+  </main>
+
   <main id="view-settings" class="view-panel hidden">
     <section class="panel-surface">
       <div class="panel-head">
@@ -277,12 +310,60 @@
           <label class="check"><input name="probe_smb" type="checkbox" /> SMB port 445 hint</label>
         </fieldset>
         <fieldset>
+          <legend>Alerts &amp; automation</legend>
+          <label class="span-2">Notify webhook (ntfy / Slack / Discord)
+            <input name="notify_webhook_url" type="url" placeholder="https://ntfy.sh/your-topic" />
+          </label>
+          <label>Quiet start hour (−1 off) <input name="notify_quiet_start_hour" type="number" min="-1" max="23" /></label>
+          <label>Quiet end hour (−1 off) <input name="notify_quiet_end_hour" type="number" min="-1" max="23" /></label>
+          <label class="check"><input name="notify_unknown_only" type="checkbox" /> Alert unknowns primarily</label>
+          <label>Report interval (sec) <input name="report_interval_sec" type="number" min="3600" /></label>
+          <label>Webhook HMAC secret <input name="webhook_secret" type="password" placeholder="leave blank to keep" /></label>
+          <label>MQTT URL <input name="mqtt_url" type="text" placeholder="mqtt://127.0.0.1:1883" /></label>
+          <label>MQTT topic prefix <input name="mqtt_topic_prefix" type="text" /></label>
+          <label>Backup webhook <input name="backup_webhook_url" type="url" /></label>
+          <label>Sync passphrase <input name="sync_passphrase" type="password" placeholder="leave blank to keep" /></label>
+          <label>WAN check host <input name="wan_check_host" type="text" /></label>
+          <label>WAN DNS name <input name="wan_check_dns" type="text" /></label>
+        </fieldset>
+        <fieldset>
           <legend>Demo / diagnostics</legend>
           <label class="check"><input name="force_demo" type="checkbox" /> Force demo hosts</label>
           <label class="check"><input name="skip_sweep" type="checkbox" /> Skip ping sweep</label>
         </fieldset>
       </form>
       <p id="settingsMsg" class="muted"></p>
+      <div class="panel-head" style="margin-top:1.5rem">
+        <div>
+          <h3>Household users</h3>
+          <p class="muted">Admin / viewer roles for JWT login</p>
+        </div>
+        <button type="button" class="secondary" id="refreshUsers">Refresh users</button>
+      </div>
+      <div id="usersList" class="list"></div>
+      <form id="userCreateForm" class="settings-form" autocomplete="off">
+        <label>Username <input name="username" required minlength="2" /></label>
+        <label>Password <input name="password" type="password" required minlength="8" /></label>
+        <label>Role
+          <select name="role">
+            <option value="viewer">viewer</option>
+            <option value="admin">admin</option>
+          </select>
+        </label>
+        <button type="submit">Add user</button>
+      </form>
+      <div class="panel-head" style="margin-top:1.5rem">
+        <div>
+          <h3>Roster sync</h3>
+          <p class="muted">Encrypted labels / trust backup</p>
+        </div>
+        <div class="row">
+          <button type="button" class="secondary" id="exportRoster">Export</button>
+          <button type="button" id="importRoster">Import</button>
+        </div>
+      </div>
+      <textarea id="rosterBlob" class="notes" rows="4" placeholder="Paste export JSON here to import"></textarea>
+      <p class="muted"><a href="/docs-site-privacy" id="privacyLink">Privacy</a> — data stays on your LAN unless you configure webhooks.</p>
     </section>
   </main>
 
@@ -305,6 +386,6 @@
   <footer>
     <p>Own-network only · OUI / mDNS / UPnP / NetBIOS / HTTP · No exploit tooling</p>
   </footer>
-  <script src="/assets/app.js"></script>
+  <script src="/assets/app.js?v=commercial-1"></script>
 </body>
 </html>

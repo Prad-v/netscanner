@@ -201,16 +201,24 @@ async function showDetail(id) {
       <div><label>Owner</label><div>${escapeHtml(d.owner || "—")}</div></div>
       <div><label>IP</label><div><code>${escapeHtml(d.ip)}</code></div></div>
       <div><label>MAC</label><div><code>${escapeHtml(d.mac)}</code></div></div>
+      <div><label>Stable ID</label><div><code>${escapeHtml(d.stable_id || "—")}</code></div></div>
+      <div><label>Identity</label><div>${Number(d.identity_confidence || 1).toFixed(2)}</div></div>
       <div><label>Vendor</label><div>${escapeHtml(d.vendor || "—")}</div></div>
       <div><label>Brand</label><div>${escapeHtml(d.brand || "—")}</div></div>
       <div><label>Model</label><div>${escapeHtml(d.model || "—")}</div></div>
       <div><label>OS</label><div>${escapeHtml(d.os_guess || "—")}</div></div>
+      <div><label>SSID / link</label><div>${escapeHtml(notes.ssid || "—")} / ${escapeHtml(notes.link || "—")}</div></div>
+      <div><label>AP</label><div>${escapeHtml(notes.ap || "—")}</div></div>
       <div><label>Protocols</label><div>${escapeHtml(d.protocols || "—")}</div></div>
       <div><label>First seen</label><div>${fmtTime(d.first_seen)}</div></div>
       <div><label>Last seen</label><div>${fmtTime(d.last_seen)}</div></div>
       <div><label>Risk</label><div>${riskMeter(d.risk_score)}</div></div>
+      <div><label>Alerts</label><div>${d.alert_muted ? "muted" : "on"}</div></div>
     </div>
     <div class="detail-actions">
+      <button type="button" data-disp="trust">Trust</button>
+      <button type="button" class="secondary" data-disp="guest">Guest</button>
+      <button type="button" class="danger" data-disp="block">Block</button>
       <button type="button" class="secondary" data-tool="ping">Ping</button>
       <button type="button" class="secondary" data-tool="traceroute">Traceroute</button>
       <button type="button" class="secondary" data-tool="wol">Wake-on-LAN</button>
@@ -218,7 +226,13 @@ async function showDetail(id) {
       <button type="button" class="secondary" data-fw="unquarantine_mac">Unquarantine</button>
       <button type="button" class="danger" data-fw="pause_mac">Pause</button>
       <button type="button" class="secondary" data-fw="unpause_mac">Unpause</button>
+      <button type="button" class="secondary" id="toggleMute">${d.alert_muted ? "Unmute alerts" : "Mute alerts"}</button>
     </div>
+    ${(d.mac_history || []).length
+      ? `<h3>MAC history</h3><ul>${(d.mac_history || [])
+          .map((h) => `<li><code>${escapeHtml(h.mac)}</code> · ${escapeHtml(h.last_seen || "")}</li>`)
+          .join("")}</ul>`
+      : ""}
     <pre class="notes" id="toolOutput" hidden></pre>
     <h3>Open ports</h3>
     <p>${escapeHtml(ports)}</p>
@@ -283,6 +297,35 @@ async function showDetail(id) {
       }
     };
   });
+  $("detailBody").querySelectorAll("[data-disp]").forEach((btn) => {
+    btn.onclick = async () => {
+      const action = btn.getAttribute("data-disp");
+      const needConfirm = action === "block" || action === "guest";
+      if (needConfirm && !confirm(`${action} ${deviceLabel(d)}?`)) return;
+      try {
+        const r = await api(`/devices/${id}/disposition`, {
+          method: "POST",
+          body: JSON.stringify({ action, confirm: action !== "trust", reason: "Dashboard disposition" }),
+        });
+        toast(r.message || action);
+        await reload();
+        showDetail(id);
+      } catch (e) {
+        toast(String(e.message || e), "error");
+      }
+    };
+  });
+  const muteBtn = $("toggleMute");
+  if (muteBtn) {
+    muteBtn.onclick = async () => {
+      await api(`/devices/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ alert_muted: !d.alert_muted }),
+      });
+      toast(d.alert_muted ? "Alerts unmuted" : "Alerts muted");
+      showDetail(id);
+    };
+  }
 }
 
 function filteredDevices() {
@@ -540,13 +583,24 @@ function setView(view) {
   $("view-dashboard").classList.toggle("hidden", view !== "dashboard");
   $("view-scans").classList.toggle("hidden", view !== "scans");
   $("view-settings").classList.toggle("hidden", view !== "settings");
+  const health = $("view-health");
+  const timeline = $("view-timeline");
+  if (health) health.classList.toggle("hidden", view !== "health");
+  if (timeline) timeline.classList.toggle("hidden", view !== "timeline");
   $("dashboardActions").classList.toggle("hidden", view !== "dashboard");
   $("stats").classList.toggle("hidden", view !== "dashboard");
   if (view === "settings") {
     loadSettings().catch((e) => toast(String(e.message || e), "error"));
+    refreshUsers().catch(() => {});
   }
   if (view === "scans") {
     refreshScans().catch((e) => toast(String(e.message || e), "error"));
+  }
+  if (view === "health") {
+    refreshHealth().catch((e) => toast(String(e.message || e), "error"));
+  }
+  if (view === "timeline") {
+    refreshTimeline().catch((e) => toast(String(e.message || e), "error"));
   }
 }
 
@@ -577,6 +631,24 @@ function fillSettingsForm(s) {
   ].forEach((name) => {
     if (form.elements[name]) form.elements[name].checked = s[name] !== false;
   });
+  [
+    "notify_webhook_url",
+    "notify_quiet_start_hour",
+    "notify_quiet_end_hour",
+    "report_interval_sec",
+    "mqtt_url",
+    "mqtt_topic_prefix",
+    "backup_webhook_url",
+    "wan_check_host",
+    "wan_check_dns",
+  ].forEach((name) => {
+    if (form.elements[name] != null && s[name] != null) form.elements[name].value = s[name];
+  });
+  if (form.elements.notify_unknown_only) {
+    form.elements.notify_unknown_only.checked = !!s.notify_unknown_only;
+  }
+  if (form.elements.webhook_secret) form.elements.webhook_secret.value = "";
+  if (form.elements.sync_passphrase) form.elements.sync_passphrase.value = "";
   $("firewallKeyHint").textContent = s.firewall_api_key_set
     ? `API key on file: ${s.firewall_api_key_hint || "(set)"} — leave blank to keep`
     : "No firewall API key stored";
@@ -637,9 +709,23 @@ async function saveSettings() {
     probe_mdns: form.elements.probe_mdns.checked,
     probe_snmp: form.elements.probe_snmp.checked,
     probe_smb: form.elements.probe_smb.checked,
+    notify_webhook_url: form.elements.notify_webhook_url?.value?.trim() || "",
+    notify_quiet_start_hour: Number(form.elements.notify_quiet_start_hour?.value ?? -1),
+    notify_quiet_end_hour: Number(form.elements.notify_quiet_end_hour?.value ?? -1),
+    notify_unknown_only: !!form.elements.notify_unknown_only?.checked,
+    report_interval_sec: Number(form.elements.report_interval_sec?.value || 604800),
+    mqtt_url: form.elements.mqtt_url?.value?.trim() || "",
+    mqtt_topic_prefix: form.elements.mqtt_topic_prefix?.value?.trim() || "netscanner",
+    backup_webhook_url: form.elements.backup_webhook_url?.value?.trim() || "",
+    wan_check_host: form.elements.wan_check_host?.value?.trim() || "1.1.1.1",
+    wan_check_dns: form.elements.wan_check_dns?.value?.trim() || "dns.google",
   };
   const key = form.elements.firewall_api_key.value;
   if (key) body.firewall_api_key = key;
+  const wh = form.elements.webhook_secret?.value;
+  if (wh) body.webhook_secret = wh;
+  const sp = form.elements.sync_passphrase?.value;
+  if (sp) body.sync_passphrase = sp;
   setBusy(true, "Saving settings…");
   try {
     const r = await api("/settings", { method: "PUT", body: JSON.stringify(body) });
@@ -695,6 +781,54 @@ async function reload() {
   await refreshEvents();
   if (state.view === "scans") await refreshScans();
   if (state.view === "settings") await loadSettings();
+  if (state.view === "health") await refreshHealth();
+  if (state.view === "timeline") await refreshTimeline();
+}
+
+async function refreshHealth() {
+  const r = await api("/reports/health");
+  $("healthSummary").textContent = r.summary;
+  $("healthMarkdown").textContent = r.markdown;
+}
+
+async function refreshTimeline() {
+  const items = await api("/timeline?days=7&limit=150");
+  const root = $("timelineList");
+  root.innerHTML =
+    items
+      .map(
+        (i) => `<div class="card">
+        <strong>${escapeHtml(i.kind)} · ${escapeHtml(i.title)}</strong>
+        <p>${escapeHtml(i.detail)}</p>
+        <p class="muted">${fmtTime(i.created_at)}${i.device_id ? ` · device #${i.device_id}` : ""}</p>
+      </div>`
+      )
+      .join("") || `<p class="muted">No timeline items yet</p>`;
+}
+
+async function refreshUsers() {
+  const root = $("usersList");
+  if (!root) return;
+  try {
+    const users = await api("/users");
+    root.innerHTML =
+      users
+        .map(
+          (u) =>
+            `<div class="card"><strong>${escapeHtml(u.username)}</strong> · ${escapeHtml(u.role)}
+            <button type="button" class="secondary" data-del-user="${u.id}">Delete</button></div>`
+        )
+        .join("") || `<p class="muted">No household users yet</p>`;
+    root.querySelectorAll("[data-del-user]").forEach((btn) => {
+      btn.onclick = async () => {
+        if (!confirm("Delete user?")) return;
+        await api(`/users/${btn.getAttribute("data-del-user")}`, { method: "DELETE" });
+        refreshUsers();
+      };
+    });
+  } catch (e) {
+    root.innerHTML = `<p class="muted">${escapeHtml(String(e.message || e))}</p>`;
+  }
 }
 
 document.querySelectorAll(".tab").forEach((btn) => {
@@ -726,6 +860,69 @@ $("saveSettings").onclick = () =>
     toast(String(e.message || e), "error");
   });
 $("refreshScans").onclick = () => refreshScans().catch((e) => toast(String(e.message || e), "error"));
+$("refreshHealth")?.addEventListener("click", () =>
+  refreshHealth().catch((e) => toast(String(e.message || e), "error"))
+);
+$("notifyHealth")?.addEventListener("click", async () => {
+  try {
+    const r = await api("/reports/health/notify", { method: "POST", body: "{}" });
+    toast(r.summary || "Report sent");
+  } catch (e) {
+    toast(String(e.message || e), "error");
+  }
+});
+$("refreshTimeline")?.addEventListener("click", () =>
+  refreshTimeline().catch((e) => toast(String(e.message || e), "error"))
+);
+$("refreshUsers")?.addEventListener("click", () => refreshUsers());
+$("userCreateForm")?.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const fd = new FormData(ev.target);
+  try {
+    await api("/users", {
+      method: "POST",
+      body: JSON.stringify({
+        username: fd.get("username"),
+        password: fd.get("password"),
+        role: fd.get("role") || "viewer",
+      }),
+    });
+    ev.target.reset();
+    toast("User created");
+    refreshUsers();
+  } catch (e) {
+    toast(String(e.message || e), "error");
+  }
+});
+$("exportRoster")?.addEventListener("click", async () => {
+  try {
+    const r = await api("/sync/export");
+    $("rosterBlob").value = JSON.stringify(r, null, 2);
+    toast(r.message || "Exported");
+  } catch (e) {
+    toast(String(e.message || e), "error");
+  }
+});
+$("importRoster")?.addEventListener("click", async () => {
+  try {
+    const raw = JSON.parse($("rosterBlob").value || "{}");
+    const r = await api("/sync/import", {
+      method: "POST",
+      body: JSON.stringify({
+        ciphertext: raw.ciphertext,
+        salt: raw.salt,
+      }),
+    });
+    toast(r.message || "Imported");
+    await reload();
+  } catch (e) {
+    toast(String(e.message || e), "error");
+  }
+});
+$("privacyLink")?.addEventListener("click", (ev) => {
+  ev.preventDefault();
+  window.open("http://localhost:8088/#privacy", "_blank");
+});
 
 $("saveToken").onclick = () => {
   state.token = $("token").value.trim();

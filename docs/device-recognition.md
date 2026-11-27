@@ -24,6 +24,8 @@ Type/model guessing also uses mDNS service types (`_googlecast._tcp`, `_airplay.
 
 Probe enable/disable is configurable in **Dashboard → Settings → Enrichment probes** (see [settings-and-sqlite.md](settings-and-sqlite.md)).
 
+Persistent identity uses `stable_id` plus `device_mac_history`. When a new MAC appears on the same /24 with matching hostname/vendor/router client id, discovery soft-links it to the existing device (see [commercial-features.md](commercial-features.md)).
+
 ## Fields
 
 - `vendor`, `brand`, `model`

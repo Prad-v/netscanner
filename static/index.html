@@ -37,7 +37,8 @@
         <li>On a Raspberry Pi (always-on): <code>make deploy-pi</code> from your Mac — dashboard at <code>http://&lt;pi-ip&gt;:8080</code>.</li>
         <li>On iPhone: <code>make device</code> (build + install native app), <code>make ios</code> (Xcode), <code>make expo</code> (Expo Go), or Safari to the printed LAN URL.</li>
         <li>Paste the API token if not auto-filled — the companion exchanges it for a JWT session.</li>
-        <li>Open <strong>Settings</strong> to edit subnet, scan cadence, enrichment probes, and firewall options (stored in SQLite).</li>
+        <li>Open <strong>Settings</strong> to edit subnet, cadence, enrichment probes, alerts, and firewall options (stored in SQLite).</li>
+        <li>Use <strong>Trust / Guest / Block</strong> on unknown devices; check <strong>Health</strong> and <strong>Timeline</strong> views.</li>
         <li>Confirm you own the network and set your subnet if needed.</li>
         <li>Run discovery, then exposure inventory. Label trusted devices.</li>
         <li>Set scan cadence in <strong>Settings</strong> (default 30 minutes) or <code>NETSCANNER_DISCOVERY_INTERVAL_SEC</code>.</li>
@@ -51,6 +52,11 @@
     <section id="safety">
       <h2>Safety boundaries</h2>
       <p>NetScanner only targets RFC1918 private ranges, requires ownership consent, and never ships exploit payloads. Use it on networks you administer.</p>
+    </section>
+
+    <section id="privacy">
+      <h2>Privacy</h2>
+      <p>Inventory stays on your agent (SQLite). Nothing leaves the LAN unless you configure webhooks, MQTT, roster backup, or WAN health checks. See <code>docs/privacy.md</code>.</p>
     </section>
 
     <section id="changelog">
@@ -74,9 +80,14 @@
           <li>Redesigned dashboard UX: live chip, metric filters, device drawer, toasts, motion</li>
           <li>Multi-subnet scan scope (comma-separated RFC1918 CIDRs)</li>
           <li>Configurable enrichment probes (DNS, NetBIOS, HTTP, SSDP, mDNS, SNMP, SMB)</li>
+          <li>Persistent device identity (`stable_id` + MAC history + soft-match)</li>
+          <li>Alert quiet hours / mute, guided Trust·Guest·Block, health report + timeline</li>
+          <li>WAN samples, household users/roles, HMAC webhooks, MQTT roster, encrypted sync</li>
+          <li>Expo Android path + Mac menu bar companion scaffold</li>
           <li>JWT auth for mobile: <code>/api/v1/auth/token</code> + <code>/refresh</code>, Bearer on API routes</li>
           <li>Native SwiftUI iOS companion — <code>make device</code> builds and installs on a connected iPhone</li>
           <li>Mobile dashboard parity + backend connectivity probe (<code>/health</code> + authenticated <code>/health-auth</code>)</li>
+          <li>iOS app lock enforced: Face ID / passcode, Sign in with Apple, optional Google Sign-In</li>
         </ul>
       </article>
     </section>

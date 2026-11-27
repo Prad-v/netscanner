@@ -20,6 +20,9 @@ struct Overview: Codable, Equatable {
     var discoveryIntervalSec: Int?
     var probesEnabled: Int?
     var probesTotal: Int?
+    var wanUp: Bool?
+    var wanLatencyMs: Double?
+    var dnsOk: Bool?
 
     enum CodingKeys: String, CodingKey {
         case deviceCount = "device_count"
@@ -40,6 +43,9 @@ struct Overview: Codable, Equatable {
         case discoveryIntervalSec = "discovery_interval_sec"
         case probesEnabled = "probes_enabled"
         case probesTotal = "probes_total"
+        case wanUp = "wan_up"
+        case wanLatencyMs = "wan_latency_ms"
+        case dnsOk = "dns_ok"
     }
 }
 
@@ -248,6 +254,45 @@ struct ScanRun: Codable, Identifiable, Equatable {
 struct ScanTrigger: Codable {
     var started: Bool
     var message: String
+}
+
+struct DispositionResult: Codable {
+    var action: String
+    var message: String
+    var firewallStatus: String?
+    var device: Device
+
+    enum CodingKeys: String, CodingKey {
+        case action, message, device
+        case firewallStatus = "firewall_status"
+    }
+}
+
+struct HealthReportPayload: Codable {
+    var generatedAt: String
+    var summary: String
+    var markdown: String
+
+    enum CodingKeys: String, CodingKey {
+        case generatedAt = "generated_at"
+        case summary, markdown
+    }
+}
+
+struct TimelineItem: Codable, Identifiable {
+    var id: Int
+    var kind: String
+    var title: String
+    var detail: String
+    var severity: String
+    var createdAt: String
+    var deviceId: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case id, kind, title, detail, severity
+        case createdAt = "created_at"
+        case deviceId = "device_id"
+    }
 }
 
 struct ToolResult: Codable {

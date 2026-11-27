@@ -9,7 +9,7 @@ ENV_FILE := .env
 EXPO_DIR := mobile/expo
 IOS_DIR := mobile/ios
 
-.PHONY: help local device ios expo stop test logs status env doctor open-local open-device discover prepare watch-discover host-pi deploy-pi
+.PHONY: help local device ios expo device-android menubar stop test logs status env doctor open-local open-device discover prepare watch-discover host-pi deploy-pi
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*##"; printf "NetScanner Make targets\n\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -68,6 +68,14 @@ ios: env prepare ## Open native SwiftUI project in Xcode (manual Run)
 
 expo: env prepare ## Expo Go companion (QR) — fallback to make device
 	@./scripts/expo-deploy.sh
+
+device-android: env prepare ## Expo Android companion (emulator or device)
+	@./scripts/expo-android.sh
+
+menubar: ## Open Mac menu bar companion sources
+	@open mobile/macos-menubar || true
+	@echo "Create a macOS App target in Xcode, add NetScannerMenuBarApp.swift (MenuBarExtra)."
+	@echo "Docs: docs/macos-menubar.md"
 
 open-local: ## Open laptop dashboard in the default browser
 	@open "http://localhost:$(AGENT_HOST_PORT)" || true

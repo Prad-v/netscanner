@@ -25,6 +25,8 @@ Bakes agent URL + API token into the binary, installs via `xcodebuild` + `device
 
 Dashboard parity tabs: **Home** (stats, scans, Wi‑Fi, findings, exposures, events), **Devices** (detail/tools/firewall), **Scans**, **Settings**. **Test connection** verifies the agent is reachable and credentials work before syncing. Offline cache of the last successful snapshot.
 
+**App lock (enforced):** Face ID / passcode by default; Sign in with Apple; optional Google (`NETSCANNER_GOOGLE_IOS_CLIENT_ID`). See [docs/mobile-app-lock.md](../docs/mobile-app-lock.md).
+
 ## Expo companion
 
 ```bash

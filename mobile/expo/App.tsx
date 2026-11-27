@@ -30,7 +30,7 @@ const CACHE_KEY = "netscanner.companion.cache.v1";
 const CREDS_KEY = "netscanner.companion.creds.v1";
 const SESSION_KEY = "netscanner.companion.session.v1";
 
-type Tab = "devices" | "findings" | "events" | "home";
+type Tab = "devices" | "findings" | "events" | "home" | "health" | "timeline";
 
 type CacheBlob = {
   overview: Overview | null;
@@ -55,6 +55,11 @@ export default function App() {
   const [devices, setDevices] = useState<Device[]>([]);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
+  const [healthSummary, setHealthSummary] = useState("");
+  const [healthMarkdown, setHealthMarkdown] = useState("");
+  const [timeline, setTimeline] = useState<
+    { kind: string; title: string; detail: string; created_at: string; device_id?: number }[]
+  >([]);
   const [query, setQuery] = useState("");
 
   const client = useMemo(() => {
@@ -319,8 +324,23 @@ export default function App() {
       </View>
 
       <View style={styles.tabs}>
-        {(["home", "devices", "findings", "events"] as Tab[]).map((t) => (
-          <Pressable key={t} style={[styles.tab, tab === t && styles.tabOn]} onPress={() => setTab(t)}>
+        {(["home", "devices", "health", "timeline", "findings", "events"] as Tab[]).map((t) => (
+          <Pressable
+            key={t}
+            style={[styles.tab, tab === t && styles.tabOn]}
+            onPress={() => {
+              setTab(t);
+              if (t === "health" && client) {
+                void client.healthReport().then((r) => {
+                  setHealthSummary(r.summary);
+                  setHealthMarkdown(r.markdown);
+                });
+              }
+              if (t === "timeline" && client) {
+                void client.timeline(7).then(setTimeline);
+              }
+            }}
+          >
             <Text style={styles.tabText}>{t[0].toUpperCase() + t.slice(1)}</Text>
           </Pressable>
         ))}
@@ -440,17 +460,27 @@ export default function App() {
                     style={styles.smallBtn}
                     onPress={async () => {
                       if (!client) return;
-                      await client.trustDevice(item.id, !item.is_trusted);
+                      await client.disposition(item.id, "trust", false);
                       await reload();
                     }}
                   >
-                    <Text style={styles.smallBtnText}>{item.is_trusted ? "Untrust" : "Trust"}</Text>
+                    <Text style={styles.smallBtnText}>Trust</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.smallBtn}
+                    onPress={async () => {
+                      if (!client) return;
+                      await client.disposition(item.id, "guest", true);
+                      await reload();
+                    }}
+                  >
+                    <Text style={styles.smallBtnText}>Guest</Text>
                   </Pressable>
                   <Pressable
                     style={[styles.smallBtn, styles.dangerBtn]}
                     onPress={async () => {
                       if (!client) return;
-                      await client.blockIp(item.id, item.ip, "Companion-approved block");
+                      await client.disposition(item.id, "block", true);
                       await reload();
                     }}
                   >
@@ -471,6 +501,66 @@ export default function App() {
             )}
           />
         </>
+      ) : tab === "health" ? (
+        <FlatList
+          data={[1]}
+          keyExtractor={() => "health"}
+          refreshControl={
+            <RefreshControl
+              refreshing={loading}
+              onRefresh={async () => {
+                if (!client) return;
+                const r = await client.healthReport();
+                setHealthSummary(r.summary);
+                setHealthMarkdown(r.markdown);
+                await reload();
+              }}
+              tintColor="#3ecf8e"
+            />
+          }
+          contentContainerStyle={{ padding: 12 }}
+          renderItem={() => (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>{healthSummary || "Network health"}</Text>
+              <Text style={styles.cardBody}>
+                {overview
+                  ? `WAN ${overview.wan_up == null ? "—" : overview.wan_up ? "up" : "down"} · DNS ${
+                      overview.dns_ok == null ? "—" : overview.dns_ok ? "ok" : "fail"
+                    } · ${overview.wan_latency_ms != null ? `${Math.round(overview.wan_latency_ms)} ms` : "—"}`
+                  : "Pull to refresh"}
+              </Text>
+              <Text style={[styles.cardBody, { fontFamily: "monospace", marginTop: 8 }]}>
+                {healthMarkdown || "Open this tab to load the report."}
+              </Text>
+            </View>
+          )}
+        />
+      ) : tab === "timeline" ? (
+        <FlatList
+          data={timeline}
+          keyExtractor={(item, idx) => `${item.kind}-${item.created_at}-${idx}`}
+          refreshControl={
+            <RefreshControl
+              refreshing={loading}
+              onRefresh={async () => {
+                if (!client) return;
+                setTimeline(await client.timeline(7));
+              }}
+              tintColor="#3ecf8e"
+            />
+          }
+          contentContainerStyle={{ padding: 12 }}
+          ListEmptyComponent={<Text style={styles.sub}>No timeline items yet</Text>}
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>
+                {item.kind} · {item.title}
+              </Text>
+              <Text style={styles.cardBody}>{item.detail}</Text>
+              <Text style={styles.cardBody}>{item.created_at}</Text>
+            </View>
+          )}
+        />
       ) : tab === "findings" ? (
         <FlatList
           data={findings}

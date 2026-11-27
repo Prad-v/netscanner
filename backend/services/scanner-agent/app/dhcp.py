@@ -147,6 +147,22 @@ async def fetch_unifi_clients(base_url: str, api_key: str, verify_tls: bool = Tr
             entry["mac"] = mac
         if host and host not in {"-", "Unknown"}:
             entry["hostname"] = host
+        ssid = str(row.get("essid") or row.get("ssid") or "").strip()
+        if ssid:
+            entry["ssid"] = ssid
+        ap = str(row.get("ap_mac") or row.get("sw_mac") or row.get("ap_name") or "").strip()
+        if ap:
+            entry["ap"] = ap
+        if "is_wired" in row:
+            entry["wired"] = "1" if row.get("is_wired") else "0"
+        elif row.get("uptime") is not None and row.get("essid"):
+            entry["wired"] = "0"
+        signal = row.get("signal") or row.get("rssi") or row.get("satisfaction")
+        if signal is not None:
+            entry["signal"] = str(signal)
+        cid = str(row.get("_id") or row.get("user_id") or row.get("id") or "").strip()
+        if cid:
+            entry["router_client_id"] = cid
         if entry:
             out[ip] = entry
     return out

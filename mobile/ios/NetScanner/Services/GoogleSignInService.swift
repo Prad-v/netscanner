@@ -132,7 +132,7 @@ enum GoogleSignInService {
             session.prefersEphemeralWebBrowserSession = true
             // Retain anchor + session until callback
             objc_setAssociatedObject(session, Unmanaged.passUnretained(anchor).toOpaque(), anchor, .OBJC_ASSOCIATION_RETAIN)
-            guard session.start() else {
+            if !session.start() {
                 cont.resume(throwing: GoogleSignInError.failed("Could not start Google sign-in"))
             }
         }

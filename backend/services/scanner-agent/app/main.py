@@ -65,4 +65,11 @@ if STATIC_DIR.exists():
 @app.get("/")
 async def dashboard() -> FileResponse:
     index = STATIC_DIR / "index.html"
-    return FileResponse(index)
+    return FileResponse(
+        index,
+        headers={
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        },
+    )

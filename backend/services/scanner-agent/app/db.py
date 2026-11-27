@@ -24,6 +24,9 @@ _DEVICE_COLUMNS = {
     "enrichment": "ALTER TABLE devices ADD COLUMN enrichment TEXT",
     "display_name": "ALTER TABLE devices ADD COLUMN display_name VARCHAR(255)",
     "owner": "ALTER TABLE devices ADD COLUMN owner VARCHAR(128)",
+    "stable_id": "ALTER TABLE devices ADD COLUMN stable_id VARCHAR(36)",
+    "alert_muted": "ALTER TABLE devices ADD COLUMN alert_muted BOOLEAN DEFAULT 0",
+    "identity_confidence": "ALTER TABLE devices ADD COLUMN identity_confidence FLOAT DEFAULT 1.0",
 }
 
 _APP_SETTINGS_COLUMNS = {
@@ -34,6 +37,18 @@ _APP_SETTINGS_COLUMNS = {
     "probe_mdns": "ALTER TABLE app_settings ADD COLUMN probe_mdns BOOLEAN DEFAULT 1",
     "probe_snmp": "ALTER TABLE app_settings ADD COLUMN probe_snmp BOOLEAN DEFAULT 1",
     "probe_smb": "ALTER TABLE app_settings ADD COLUMN probe_smb BOOLEAN DEFAULT 1",
+    "notify_webhook_url": "ALTER TABLE app_settings ADD COLUMN notify_webhook_url VARCHAR(512) DEFAULT ''",
+    "notify_quiet_start_hour": "ALTER TABLE app_settings ADD COLUMN notify_quiet_start_hour INTEGER DEFAULT -1",
+    "notify_quiet_end_hour": "ALTER TABLE app_settings ADD COLUMN notify_quiet_end_hour INTEGER DEFAULT -1",
+    "notify_unknown_only": "ALTER TABLE app_settings ADD COLUMN notify_unknown_only BOOLEAN DEFAULT 0",
+    "report_interval_sec": "ALTER TABLE app_settings ADD COLUMN report_interval_sec INTEGER DEFAULT 604800",
+    "webhook_secret": "ALTER TABLE app_settings ADD COLUMN webhook_secret VARCHAR(512) DEFAULT ''",
+    "mqtt_url": "ALTER TABLE app_settings ADD COLUMN mqtt_url VARCHAR(512) DEFAULT ''",
+    "mqtt_topic_prefix": "ALTER TABLE app_settings ADD COLUMN mqtt_topic_prefix VARCHAR(128) DEFAULT 'netscanner'",
+    "backup_webhook_url": "ALTER TABLE app_settings ADD COLUMN backup_webhook_url VARCHAR(512) DEFAULT ''",
+    "sync_passphrase": "ALTER TABLE app_settings ADD COLUMN sync_passphrase VARCHAR(512) DEFAULT ''",
+    "wan_check_host": "ALTER TABLE app_settings ADD COLUMN wan_check_host VARCHAR(255) DEFAULT '1.1.1.1'",
+    "wan_check_dns": "ALTER TABLE app_settings ADD COLUMN wan_check_dns VARCHAR(255) DEFAULT 'dns.google'",
 }
 
 

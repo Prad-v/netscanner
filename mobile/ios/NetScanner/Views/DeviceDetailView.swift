@@ -19,6 +19,7 @@ struct DeviceDetailView: View {
                 }
 
                 labelsCard
+                dispositionCard
                 presenceCard
                 infoGrid
                 toolsCard
@@ -124,6 +125,28 @@ struct DeviceDetailView: View {
         }
     }
 
+    private var dispositionCard: some View {
+        let d = current.asDevice
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Disposition").font(.subheadline.weight(.bold)).foregroundStyle(Theme.text)
+            Text(d.isTrusted ? "Trusted" : (d.isKnown ? "Known / guest" : "Unknown — choose an action"))
+                .font(.caption)
+                .foregroundStyle(Theme.muted)
+            HStack(spacing: 8) {
+                Button("Trust") { Task { await state.disposition(d, action: "trust"); await reload() } }
+                    .buttonStyle(PrimaryButtonStyle())
+                Button("Guest") { Task { await state.disposition(d, action: "guest"); await reload() } }
+                    .buttonStyle(PrimaryButtonStyle(filled: false))
+                Button("Block") { Task { await state.disposition(d, action: "block"); await reload() } }
+                    .buttonStyle(DangerButtonStyle())
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
     private var toolsCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Tools").font(.subheadline.weight(.bold)).foregroundStyle(Theme.text)
@@ -140,8 +163,6 @@ struct DeviceDetailView: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text("Firewall").font(.subheadline.weight(.bold)).foregroundStyle(Theme.text)
             HStack(spacing: 8) {
-                Button("Trust") { Task { await state.trust(d); await reload() } }
-                    .buttonStyle(PrimaryButtonStyle(filled: false))
                 Button("Block IP") { Task { await state.firewall(action: "block_ip", device: d, target: d.ip) } }
                     .buttonStyle(DangerButtonStyle())
             }

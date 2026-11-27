@@ -25,6 +25,24 @@ PROBE_FIELDS = (
     "probe_smb",
 )
 
+NOTIFY_FIELDS = (
+    "notify_webhook_url",
+    "notify_quiet_start_hour",
+    "notify_quiet_end_hour",
+    "notify_unknown_only",
+)
+
+AUTOMATION_FIELDS = (
+    "report_interval_sec",
+    "webhook_secret",
+    "mqtt_url",
+    "mqtt_topic_prefix",
+    "backup_webhook_url",
+    "sync_passphrase",
+    "wan_check_host",
+    "wan_check_dns",
+)
+
 # Fields persisted in app_settings and editable via UI / API.
 PERSISTED_FIELDS = (
     "host",
@@ -46,7 +64,11 @@ PERSISTED_FIELDS = (
     "force_demo",
     "skip_sweep",
     *PROBE_FIELDS,
+    *NOTIFY_FIELDS,
+    *AUTOMATION_FIELDS,
 )
+
+SECRET_FIELDS = frozenset({"firewall_api_key", "webhook_secret", "sync_passphrase"})
 
 # Changing these requires process restart to take full effect.
 RESTART_REQUIRED_FIELDS = frozenset({"host", "port", "data_dir", "log_level"})
@@ -93,37 +115,41 @@ def _row_values_from_settings(settings: Settings) -> dict[str, Any]:
         "probe_mdns": bool(settings.probe_mdns),
         "probe_snmp": bool(settings.probe_snmp),
         "probe_smb": bool(settings.probe_smb),
+        "notify_webhook_url": settings.notify_webhook_url or "",
+        "notify_quiet_start_hour": int(settings.notify_quiet_start_hour),
+        "notify_quiet_end_hour": int(settings.notify_quiet_end_hour),
+        "notify_unknown_only": bool(settings.notify_unknown_only),
+        "report_interval_sec": int(settings.report_interval_sec),
+        "webhook_secret": settings.webhook_secret or "",
+        "mqtt_url": settings.mqtt_url or "",
+        "mqtt_topic_prefix": settings.mqtt_topic_prefix or "netscanner",
+        "backup_webhook_url": settings.backup_webhook_url or "",
+        "sync_passphrase": settings.sync_passphrase or "",
+        "wan_check_host": settings.wan_check_host or "1.1.1.1",
+        "wan_check_dns": settings.wan_check_dns or "dns.google",
     }
 
 
 def settings_from_row(base: Settings, row: AppSettings) -> Settings:
-    update = {
-        "host": row.host,
-        "port": row.port,
-        "data_dir": row.data_dir,
-        "subnet": row.subnet or "",
-        "own_network_confirmed": bool(row.own_network_confirmed),
-        "discovery_interval_sec": row.discovery_interval_sec,
-        "exposure_interval_sec": row.exposure_interval_sec,
-        "monitor_interval_sec": row.monitor_interval_sec,
-        "exposure_timeout_sec": row.exposure_timeout_sec,
-        "exposure_concurrency": row.exposure_concurrency,
-        "firewall_provider": row.firewall_provider,
-        "firewall_url": row.firewall_url or "",
-        "firewall_api_key": row.firewall_api_key or "",
-        "firewall_verify_tls": bool(row.firewall_verify_tls),
-        "history_days": row.history_days,
-        "log_level": row.log_level,
-        "force_demo": bool(row.force_demo),
-        "skip_sweep": bool(row.skip_sweep),
-        "probe_dns": bool(getattr(row, "probe_dns", True)),
-        "probe_netbios": bool(getattr(row, "probe_netbios", True)),
-        "probe_http": bool(getattr(row, "probe_http", True)),
-        "probe_ssdp": bool(getattr(row, "probe_ssdp", True)),
-        "probe_mdns": bool(getattr(row, "probe_mdns", True)),
-        "probe_snmp": bool(getattr(row, "probe_snmp", True)),
-        "probe_smb": bool(getattr(row, "probe_smb", True)),
-    }
+    update = {k: getattr(row, k, None) for k in PERSISTED_FIELDS}
+    # Normalize empties
+    update["subnet"] = (update.get("subnet") or "") if update.get("subnet") is not None else ""
+    update["firewall_url"] = update.get("firewall_url") or ""
+    update["firewall_api_key"] = update.get("firewall_api_key") or ""
+    update["notify_webhook_url"] = update.get("notify_webhook_url") or ""
+    update["webhook_secret"] = update.get("webhook_secret") or ""
+    update["mqtt_url"] = update.get("mqtt_url") or ""
+    update["mqtt_topic_prefix"] = update.get("mqtt_topic_prefix") or "netscanner"
+    update["backup_webhook_url"] = update.get("backup_webhook_url") or ""
+    update["sync_passphrase"] = update.get("sync_passphrase") or ""
+    update["wan_check_host"] = update.get("wan_check_host") or "1.1.1.1"
+    update["wan_check_dns"] = update.get("wan_check_dns") or "dns.google"
+    update["notify_quiet_start_hour"] = int(getattr(row, "notify_quiet_start_hour", -1))
+    update["notify_quiet_end_hour"] = int(getattr(row, "notify_quiet_end_hour", -1))
+    update["notify_unknown_only"] = bool(getattr(row, "notify_unknown_only", False))
+    update["report_interval_sec"] = int(getattr(row, "report_interval_sec", 604800))
+    for p in PROBE_FIELDS:
+        update[p] = bool(getattr(row, p, True))
     return base.model_copy(update=update)
 
 
@@ -178,12 +204,27 @@ def row_to_public_dict(row: AppSettings, *, mask_secrets: bool = True) -> dict[s
     data = {k: getattr(row, k) for k in PERSISTED_FIELDS}
     data["updated_at"] = row.updated_at.isoformat() + "Z" if row.updated_at else None
     data["restart_required_fields"] = sorted(RESTART_REQUIRED_FIELDS)
-    if mask_secrets and data.get("firewall_api_key"):
-        key = str(data["firewall_api_key"])
-        data["firewall_api_key_set"] = True
-        data["firewall_api_key"] = ""  # never echo secret; client sends only when changing
-        data["firewall_api_key_hint"] = ("*" * min(8, len(key))) + (key[-4:] if len(key) > 4 else "")
+
+    if mask_secrets:
+        for field in SECRET_FIELDS:
+            raw = data.get(field) or ""
+            set_key = f"{field}_set"
+            hint_key = f"{field}_hint"
+            if field == "firewall_api_key":
+                data["firewall_api_key_set"] = bool(raw)
+                data["firewall_api_key"] = ""
+                data["firewall_api_key_hint"] = (
+                    ("*" * min(8, len(str(raw)))) + (str(raw)[-4:] if len(str(raw)) > 4 else "")
+                    if raw
+                    else None
+                )
+            else:
+                data[set_key] = bool(raw)
+                data[field] = ""
+                data[hint_key] = ("********" if raw else None)
     else:
         data["firewall_api_key_set"] = bool(row.firewall_api_key)
         data["firewall_api_key_hint"] = None
+        data["webhook_secret_set"] = bool(getattr(row, "webhook_secret", ""))
+        data["sync_passphrase_set"] = bool(getattr(row, "sync_passphrase", ""))
     return data

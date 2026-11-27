@@ -10,7 +10,9 @@
 		09C57D43F44AA5FF876ACE2E /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4C896C46EC6EFBB1C7D20D1 /* KeychainStore.swift */; };
 		1A33E9700026B25495A6D442 /* ScanHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B817C32705461FD65746E7B /* ScanHistoryView.swift */; };
 		2ED594AC1C6A29C1838A09AA /* NetScannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B382C4FD135B68543CC9C7F /* NetScannerApp.swift */; };
+		37349BFF8346D7766331CF81 /* GoogleSignInService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAFF7AF955556A747BA88B72 /* GoogleSignInService.swift */; };
 		3E8334149029B0A9A8D71CDD /* AgentConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 716454CB05AD68B01BCFD1E6 /* AgentConfig.swift */; };
+		56790BA8DB861AAFD07390F2 /* LocalAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD2271FC64850D9B79D00EC /* LocalAuthService.swift */; };
 		5685D029DEDE502690F106D4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C7A2DEA146B65F9504992807 /* Assets.xcassets */; };
 		5D5DA0F64DFC32B2334DA65A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53C8FA29AEFCE56349230C18 /* SettingsView.swift */; };
 		5D60BDF70957EACB0575153E /* DeviceDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0629F800DC6C9E2C0687D03 /* DeviceDetailView.swift */; };
@@ -19,19 +21,31 @@
 		76172C0F6F733D5363CF0020 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18136E204806F2F0E81306E3 /* APIClient.swift */; };
 		77A3BF545B7B656A51ECC127 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6C1AA51D441A12149001577 /* Models.swift */; };
 		78FD08C08E9C991F6F5CA775 /* GeneratedAgentConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9C2C5F3E79325841E6CA6D /* GeneratedAgentConfig.swift */; };
+		842DD62CD3C891698A8A941C /* AppleSignInService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40BE2FA1D550A9050CE06EEE /* AppleSignInService.swift */; };
 		8DBE4489C252E5537B4532D6 /* DeviceListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63ADBCEE9AAE19DD912562A4 /* DeviceListView.swift */; };
 		8EF572306F3EDE039774DB95 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C77E6227E73E33ED51B99EBC /* LoginView.swift */; };
+		901DBA9FB27AB24DE4ABF9FC /* GeneratedGoogleConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E729946E6674C3BA68BFA92 /* GeneratedGoogleConfig.swift */; };
+		C71B7C8E31C0E1A8C0210073 /* AppLockStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7A96F617EBBFF00FBD1E552 /* AppLockStore.swift */; };
+		D087C3BD746C45A4F363E691 /* AppLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 294AF7D7806AF5136379FB25 /* AppLockView.swift */; };
 		E5BADF1605197EBE6E151FAA /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F563ABAD9A432B4777592C5 /* AppState.swift */; };
 		EE03A1AE63355CA69F4423B5 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 018F9E70C9637D4821AB2BC0 /* DashboardView.swift */; };
+		F7C4A41B74C95A151053C9D2 /* AppLockController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB7B31C81F9E1C7ECBCB5C56 /* AppLockController.swift */; };
+		A11HEALTHVIEW000000000001 /* HealthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11HEALTHVIEW000000000002 /* HealthView.swift */; };
+		A11TIMELINEVIEW0000000001 /* TimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11TIMELINEVIEW0000000002 /* TimelineView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		018F9E70C9637D4821AB2BC0 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		A11HEALTHVIEW000000000002 /* HealthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthView.swift; sourceTree = "<group>"; };
+		A11TIMELINEVIEW0000000002 /* TimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineView.swift; sourceTree = "<group>"; };
 		0B817C32705461FD65746E7B /* ScanHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanHistoryView.swift; sourceTree = "<group>"; };
 		18136E204806F2F0E81306E3 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		1E729946E6674C3BA68BFA92 /* GeneratedGoogleConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratedGoogleConfig.swift; sourceTree = "<group>"; };
+		294AF7D7806AF5136379FB25 /* AppLockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockView.swift; sourceTree = "<group>"; };
 		2C742AD8D99022B0AE7187C1 /* NetScanner.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = NetScanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F563ABAD9A432B4777592C5 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		3492D2BDA9192607D196D053 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		40BE2FA1D550A9050CE06EEE /* AppleSignInService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignInService.swift; sourceTree = "<group>"; };
 		4B382C4FD135B68543CC9C7F /* NetScannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetScannerApp.swift; sourceTree = "<group>"; };
 		53C8FA29AEFCE56349230C18 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		63ADBCEE9AAE19DD912562A4 /* DeviceListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceListView.swift; sourceTree = "<group>"; };
@@ -42,8 +56,12 @@
 		C4C896C46EC6EFBB1C7D20D1 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		C77E6227E73E33ED51B99EBC /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		C7A2DEA146B65F9504992807 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CAFF7AF955556A747BA88B72 /* GoogleSignInService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleSignInService.swift; sourceTree = "<group>"; };
+		CBD2271FC64850D9B79D00EC /* LocalAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAuthService.swift; sourceTree = "<group>"; };
 		CE68A4D3D1AB986E2AC74CE8 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		D6C1AA51D441A12149001577 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		DB7B31C81F9E1C7ECBCB5C56 /* AppLockController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockController.swift; sourceTree = "<group>"; };
+		F7A96F617EBBFF00FBD1E552 /* AppLockStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -81,6 +99,7 @@
 			children = (
 				834FAD474F243F349035FA8E /* .gitkeep */,
 				AA9C2C5F3E79325841E6CA6D /* GeneratedAgentConfig.swift */,
+				1E729946E6674C3BA68BFA92 /* GeneratedGoogleConfig.swift */,
 			);
 			path = Generated;
 			sourceTree = "<group>";
@@ -90,8 +109,13 @@
 			children = (
 				716454CB05AD68B01BCFD1E6 /* AgentConfig.swift */,
 				18136E204806F2F0E81306E3 /* APIClient.swift */,
+				40BE2FA1D550A9050CE06EEE /* AppleSignInService.swift */,
+				DB7B31C81F9E1C7ECBCB5C56 /* AppLockController.swift */,
+				F7A96F617EBBFF00FBD1E552 /* AppLockStore.swift */,
 				2F563ABAD9A432B4777592C5 /* AppState.swift */,
+				CAFF7AF955556A747BA88B72 /* GoogleSignInService.swift */,
 				C4C896C46EC6EFBB1C7D20D1 /* KeychainStore.swift */,
+				CBD2271FC64850D9B79D00EC /* LocalAuthService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -107,14 +131,17 @@
 		C77A1D717748FE0932BD6888 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				294AF7D7806AF5136379FB25 /* AppLockView.swift */,
 				018F9E70C9637D4821AB2BC0 /* DashboardView.swift */,
 				C0629F800DC6C9E2C0687D03 /* DeviceDetailView.swift */,
 				63ADBCEE9AAE19DD912562A4 /* DeviceListView.swift */,
+				A11HEALTHVIEW000000000002 /* HealthView.swift */,
 				C77E6227E73E33ED51B99EBC /* LoginView.swift */,
 				CE68A4D3D1AB986E2AC74CE8 /* RootView.swift */,
 				0B817C32705461FD65746E7B /* ScanHistoryView.swift */,
 				53C8FA29AEFCE56349230C18 /* SettingsView.swift */,
 				3492D2BDA9192607D196D053 /* Theme.swift */,
+				A11TIMELINEVIEW0000000002 /* TimelineView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -192,12 +219,20 @@
 			files = (
 				76172C0F6F733D5363CF0020 /* APIClient.swift in Sources */,
 				3E8334149029B0A9A8D71CDD /* AgentConfig.swift in Sources */,
+				F7C4A41B74C95A151053C9D2 /* AppLockController.swift in Sources */,
+				C71B7C8E31C0E1A8C0210073 /* AppLockStore.swift in Sources */,
+				D087C3BD746C45A4F363E691 /* AppLockView.swift in Sources */,
 				E5BADF1605197EBE6E151FAA /* AppState.swift in Sources */,
+				842DD62CD3C891698A8A941C /* AppleSignInService.swift in Sources */,
 				EE03A1AE63355CA69F4423B5 /* DashboardView.swift in Sources */,
 				5D60BDF70957EACB0575153E /* DeviceDetailView.swift in Sources */,
 				8DBE4489C252E5537B4532D6 /* DeviceListView.swift in Sources */,
 				78FD08C08E9C991F6F5CA775 /* GeneratedAgentConfig.swift in Sources */,
+				901DBA9FB27AB24DE4ABF9FC /* GeneratedGoogleConfig.swift in Sources */,
+				37349BFF8346D7766331CF81 /* GoogleSignInService.swift in Sources */,
+				A11HEALTHVIEW000000000001 /* HealthView.swift in Sources */,
 				09C57D43F44AA5FF876ACE2E /* KeychainStore.swift in Sources */,
+				56790BA8DB861AAFD07390F2 /* LocalAuthService.swift in Sources */,
 				8EF572306F3EDE039774DB95 /* LoginView.swift in Sources */,
 				77A3BF545B7B656A51ECC127 /* Models.swift in Sources */,
 				2ED594AC1C6A29C1838A09AA /* NetScannerApp.swift in Sources */,
@@ -205,6 +240,7 @@
 				1A33E9700026B25495A6D442 /* ScanHistoryView.swift in Sources */,
 				5D5DA0F64DFC32B2334DA65A /* SettingsView.swift in Sources */,
 				5E2F4D55F83C7B63A8A823B7 /* Theme.swift in Sources */,
+				A11TIMELINEVIEW0000000001 /* TimelineView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -275,6 +311,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = NetScanner/NetScanner.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "$(NETSCANNER_DEVELOPMENT_TEAM)";
@@ -285,6 +322,8 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				NETSCANNER_GOOGLE_IOS_CLIENT_ID = "$(NETSCANNER_GOOGLE_IOS_CLIENT_ID)";
+				NETSCANNER_GOOGLE_URL_SCHEME = "$(NETSCANNER_GOOGLE_URL_SCHEME)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.kekaflow.netscanner;
 				SDKROOT = iphoneos;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -363,6 +402,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = NetScanner/NetScanner.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "$(NETSCANNER_DEVELOPMENT_TEAM)";
@@ -373,6 +413,8 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				NETSCANNER_GOOGLE_IOS_CLIENT_ID = "$(NETSCANNER_GOOGLE_IOS_CLIENT_ID)";
+				NETSCANNER_GOOGLE_URL_SCHEME = "$(NETSCANNER_GOOGLE_URL_SCHEME)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.kekaflow.netscanner;
 				SDKROOT = iphoneos;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;

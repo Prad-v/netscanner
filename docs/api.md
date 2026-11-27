@@ -58,7 +58,14 @@ Public/non-RFC1918 subnets are rejected. Multiple private CIDRs may be comma / s
 ## Settings (SQLite-backed)
 
 - `GET /api/v1/settings` — runtime config from `app_settings` (seeded from env)
-- `PUT /api/v1/settings` — update host/port/subnet/cadence/firewall/demo flags, enrichment probes (`probe_dns`, `probe_netbios`, `probe_http`, `probe_ssdp`, `probe_mdns`, `probe_snmp`, `probe_smb`), etc.
+- `PUT /api/v1/settings` — update host/port/subnet/cadence/firewall/demo flags, enrichment probes, notify/MQTT/WAN/sync fields (admin)
+- `POST /api/v1/devices/{id}/disposition` — `trust` | `guest` | `block`
+- `POST /api/v1/push/register` — companion notify token
+- `GET /api/v1/reports/health` — network health report
+- `GET /api/v1/timeline` — investigation feed
+- `POST /api/v1/wan/sample` — run WAN/DNS check now
+- `GET|POST|PATCH|DELETE /api/v1/users` — household users (admin)
+- `GET /api/v1/sync/export` · `POST /api/v1/sync/import` — encrypted roster backup
 
 See [settings-and-sqlite.md](settings-and-sqlite.md).
 

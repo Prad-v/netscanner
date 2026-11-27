@@ -39,6 +39,8 @@ final class AppState: ObservableObject {
     @Published var typeFilter: String = "all"
     @Published var connectivity: ConnectivityReport?
     @Published var isTestingConnection = false
+    @Published var healthReport: HealthReportPayload?
+    @Published var timeline: [TimelineItem] = []
 
     private var accessToken: String?
     private var refreshToken: String?
@@ -220,7 +222,42 @@ final class AppState: ObservableObject {
 
     func trust(_ device: Device) async {
         await runAction { client in
-            _ = try await client.trustDevice(id: device.id, trusted: !device.isTrusted)
+            if device.isTrusted {
+                _ = try await client.trustDevice(id: device.id, trusted: false)
+            } else {
+                _ = try await client.disposition(id: device.id, action: "trust", confirm: false)
+            }
+        }
+    }
+
+    func disposition(_ device: Device, action: String) async {
+        await runAction { client in
+            _ = try await client.disposition(
+                id: device.id,
+                action: action,
+                confirm: action != "trust"
+            )
+        }
+    }
+
+    func loadHealth() async {
+        guard let client = makeClient() else { return }
+        do {
+            healthReport = try await client.healthReport()
+            overview = try await client.overview()
+            persistSession(from: client)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func loadTimeline() async {
+        guard let client = makeClient() else { return }
+        do {
+            timeline = try await client.timeline(days: 7)
+            persistSession(from: client)
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 

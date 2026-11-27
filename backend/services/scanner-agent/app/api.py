@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import csv
 import io
 import json
@@ -9,13 +9,16 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import services
-from app.auth import require_token
+from app.auth import require_admin, require_token
 from app.config import Settings
 from app.db import get_session
 from app.discovery import DiscoveredHost
 from app.firewall.factory import get_firewall_provider
-from app.models import Device, DeviceEvent, Exposure, Finding, FirewallAction
+from app import household
+from app.models import Device, DeviceEvent, Exposure, Finding, FirewallAction, PushToken, utcnow
 from app.network_scope import is_private_ip, normalize_subnets, subnet_list
+from app.report import build_health_report
+from app.roster_sync import export_roster, import_roster
 from app.runtime_settings import (
     get_or_create_app_settings,
     load_runtime_settings,
@@ -31,22 +34,37 @@ from app.schemas import (
     DeviceDetailOut,
     DeviceOut,
     DeviceUpdate,
+    DispositionOut,
+    DispositionRequest,
     EventOut,
     ExposureOut,
     FindingOut,
     FindingUpdate,
     FirewallActionOut,
     FirewallActionRequest,
+    HealthReportOut,
+    HouseholdUserCreate,
+    HouseholdUserOut,
+    HouseholdUserUpdate,
     IngestHostsRequest,
     IngestHostsResponse,
+    MacHistoryOut,
     OverviewOut,
     PresencePointOut,
+    PushRegisterOut,
+    PushRegisterRequest,
     ScanRunOut,
     ScanTriggerOut,
+    SyncExportOut,
+    SyncImportOut,
+    SyncImportRequest,
+    TimelineItemOut,
     ToolResultOut,
     WifiCheckOut,
     WifiChecklistOut,
 )
+from app.identity import list_mac_history
+from app.wan_health import latest_wan, sample_wan
 from app.wifi_security import build_wifi_checklist
 from app.tools import ping_host, traceroute_host, wake_on_lan
 
@@ -67,7 +85,7 @@ async def get_overview(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(runtime_settings),
 ) -> OverviewOut:
-    data = await services.overview(session, settings)
+    data = await services.overview_with_wan(session, settings)
     return OverviewOut(**data)
 
 
@@ -88,6 +106,7 @@ async def get_settings_api(session: AsyncSession = Depends(get_session)) -> AppS
 async def put_settings_api(
     body: AppSettingsUpdate,
     session: AsyncSession = Depends(get_session),
+    _admin: dict = Depends(require_admin),
 ) -> AppSettingsSaveOut:
     patch = body.model_dump(exclude_unset=True)
     if "subnet" in patch and patch["subnet"]:
@@ -95,9 +114,10 @@ async def put_settings_api(
             patch["subnet"] = normalize_subnets(patch["subnet"])
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-    # Empty string for firewall_api_key means "leave unchanged"
-    if patch.get("firewall_api_key") == "":
-        patch.pop("firewall_api_key")
+    # Empty string for secrets means "leave unchanged"
+    for secret_key in ("firewall_api_key", "webhook_secret", "sync_passphrase"):
+        if patch.get(secret_key) == "":
+            patch.pop(secret_key)
 
     row, restart_needed = await update_app_settings(session, patch)
     get_firewall_provider.cache_clear()
@@ -224,6 +244,7 @@ async def get_device_detail(
         except json.JSONDecodeError:
             enrichment_json = None
     presence = await services.presence_timeline(session, device_id, days=days)
+    history = await list_mac_history(session, device_id)
     base = DeviceOut.model_validate(row).model_dump()
     return DeviceDetailOut(
         **base,
@@ -232,6 +253,7 @@ async def get_device_detail(
         recent_events=[EventOut.model_validate(e) for e in events],
         enrichment_json=enrichment_json,
         presence=[PresencePointOut(**p) for p in presence],
+        mac_history=[MacHistoryOut(**h) for h in history],
     )
 
 
@@ -249,7 +271,15 @@ async def get_device_presence(
 
 
 @router.get("/wifi/checklist", response_model=WifiChecklistOut)
-async def wifi_checklist(settings: Settings = Depends(runtime_settings)) -> WifiChecklistOut:
+async def wifi_checklist(
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(runtime_settings),
+) -> WifiChecklistOut:
+    wan = await latest_wan(session)
+    if wan:
+        settings._wan_up_hint = wan.get("wan_up")  # type: ignore[attr-defined]
+        settings._dns_ok_hint = wan.get("dns_ok")  # type: ignore[attr-defined]
+        settings._wan_latency_hint = wan.get("wan_latency_ms")  # type: ignore[attr-defined]
     checks = build_wifi_checklist(settings)
     return WifiChecklistOut(
         ssid=settings.wifi_ssid or None,
@@ -274,6 +304,7 @@ async def patch_device(
     device_id: int,
     body: DeviceUpdate,
     session: AsyncSession = Depends(get_session),
+    _admin: dict = Depends(require_admin),
 ) -> DeviceOut:
     row = await session.get(Device, device_id)
     if not row:
@@ -284,6 +315,38 @@ async def patch_device(
     await session.commit()
     await session.refresh(row)
     return DeviceOut.model_validate(row)
+
+
+@router.post("/devices/{device_id}/disposition", response_model=DispositionOut)
+async def device_disposition(
+    device_id: int,
+    body: DispositionRequest,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(runtime_settings),
+    _admin: dict = Depends(require_admin),
+) -> DispositionOut:
+    try:
+        result = await services.apply_disposition(
+            session,
+            settings,
+            device_id=device_id,
+            action=body.action,
+            confirm=body.confirm,
+            reason=body.reason,
+            unmute=body.unmute,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return DispositionOut(
+        device=DeviceOut.model_validate(result["device"]),
+        action=result["action"],
+        firewall_status=result.get("firewall_status"),
+        message=result["message"],
+    )
 
 
 @router.get("/devices/{device_id}/exposures", response_model=list[ExposureOut])
@@ -412,6 +475,7 @@ async def trigger_exposure(
 async def firewall_action(
     body: FirewallActionRequest,
     session: AsyncSession = Depends(get_session),
+    _admin: dict = Depends(require_admin),
 ) -> FirewallActionOut:
     provider = get_firewall_provider()
     if not body.confirm:
@@ -562,15 +626,28 @@ async def export_devices(
                 "os_guess",
                 "protocols",
                 "online",
+                "stable_id",
                 "is_known",
                 "is_trusted",
+                "alert_muted",
+                "identity_confidence",
                 "risk_score",
                 "first_seen",
                 "last_seen",
+                "ssid",
+                "ap",
+                "link",
+                "signal",
             ],
         )
         writer.writeheader()
         for d in rows:
+            notes = {}
+            if d.enrichment:
+                try:
+                    notes = (json.loads(d.enrichment) or {}).get("notes") or {}
+                except json.JSONDecodeError:
+                    notes = {}
             writer.writerow(
                 {
                     "id": d.id,
@@ -586,11 +663,18 @@ async def export_devices(
                     "os_guess": d.os_guess or "",
                     "protocols": d.protocols or "",
                     "online": d.online,
+                    "stable_id": d.stable_id or "",
                     "is_known": d.is_known,
                     "is_trusted": d.is_trusted,
+                    "alert_muted": bool(getattr(d, "alert_muted", False)),
+                    "identity_confidence": getattr(d, "identity_confidence", 1.0),
                     "risk_score": d.risk_score,
                     "first_seen": d.first_seen.isoformat() if d.first_seen else "",
                     "last_seen": d.last_seen.isoformat() if d.last_seen else "",
+                    "ssid": notes.get("ssid", ""),
+                    "ap": notes.get("ap", ""),
+                    "link": notes.get("link", ""),
+                    "signal": notes.get("signal", ""),
                 }
             )
         return Response(
@@ -605,3 +689,176 @@ async def export_devices(
         media_type="application/json",
         headers={"Content-Disposition": "attachment; filename=netscanner-devices.json"},
     )
+
+
+@router.post("/push/register", response_model=PushRegisterOut)
+async def push_register(
+    body: PushRegisterRequest,
+    session: AsyncSession = Depends(get_session),
+) -> PushRegisterOut:
+    existing = (
+        await session.execute(
+            select(PushToken).where(PushToken.platform == body.platform, PushToken.token == body.token)
+        )
+    ).scalar_one_or_none()
+    if existing:
+        existing.label = body.label or existing.label
+        existing.last_seen = utcnow()
+        await session.commit()
+        await session.refresh(existing)
+        return PushRegisterOut(
+            id=existing.id, platform=existing.platform, label=existing.label, message="updated"
+        )
+    row = PushToken(platform=body.platform, token=body.token, label=body.label, created_at=utcnow(), last_seen=utcnow())
+    session.add(row)
+    await session.commit()
+    await session.refresh(row)
+    return PushRegisterOut(id=row.id, platform=row.platform, label=row.label, message="registered")
+
+
+@router.get("/reports/health", response_model=HealthReportOut)
+async def health_report(
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(runtime_settings),
+) -> HealthReportOut:
+    report = await build_health_report(session, settings)
+    return HealthReportOut(**report)
+
+
+@router.post("/reports/health/notify", response_model=HealthReportOut)
+async def health_report_notify(
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(runtime_settings),
+    _admin: dict = Depends(require_admin),
+) -> HealthReportOut:
+    from app.notify import notify_event
+
+    report = await build_health_report(session, settings)
+    await notify_event(
+        settings,
+        event_type="health_report",
+        message=report["summary"],
+        severity="info",
+        device={"markdown": report["markdown"]},
+        force=True,
+    )
+    return HealthReportOut(**report)
+
+
+@router.get("/timeline", response_model=list[TimelineItemOut])
+async def timeline(
+    days: int = Query(default=7, ge=1, le=90),
+    device_id: int | None = None,
+    limit: int = Query(default=200, ge=1, le=500),
+    session: AsyncSession = Depends(get_session),
+) -> list[TimelineItemOut]:
+    since = datetime.utcnow() - timedelta(days=days)
+    items = await services.investigation_timeline(
+        session, since=since, device_id=device_id, limit=limit
+    )
+    return [TimelineItemOut(**i) for i in items]
+
+
+@router.post("/wan/sample")
+async def wan_sample_now(
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(runtime_settings),
+    _admin: dict = Depends(require_admin),
+) -> dict:
+    row = await sample_wan(session, settings)
+    return {
+        "wan_up": row.wan_up,
+        "dns_ok": row.dns_ok,
+        "wan_latency_ms": row.latency_ms,
+        "detail": row.detail,
+    }
+
+
+@router.get("/users", response_model=list[HouseholdUserOut])
+async def users_list(
+    session: AsyncSession = Depends(get_session),
+    _admin: dict = Depends(require_admin),
+) -> list[HouseholdUserOut]:
+    rows = await household.list_users(session)
+    return [HouseholdUserOut.model_validate(r) for r in rows]
+
+
+@router.post("/users", response_model=HouseholdUserOut)
+async def users_create(
+    body: HouseholdUserCreate,
+    session: AsyncSession = Depends(get_session),
+    _admin: dict = Depends(require_admin),
+) -> HouseholdUserOut:
+    try:
+        row = await household.create_user(
+            session, username=body.username, password=body.password, role=body.role
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return HouseholdUserOut.model_validate(row)
+
+
+@router.patch("/users/{user_id}", response_model=HouseholdUserOut)
+async def users_update(
+    user_id: int,
+    body: HouseholdUserUpdate,
+    session: AsyncSession = Depends(get_session),
+    _admin: dict = Depends(require_admin),
+) -> HouseholdUserOut:
+    try:
+        row = await household.update_user(
+            session, user_id, password=body.password, role=body.role
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return HouseholdUserOut.model_validate(row)
+
+
+@router.delete("/users/{user_id}")
+async def users_delete(
+    user_id: int,
+    session: AsyncSession = Depends(get_session),
+    _admin: dict = Depends(require_admin),
+) -> dict:
+    try:
+        await household.delete_user(session, user_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"deleted": True}
+
+
+@router.get("/sync/export", response_model=SyncExportOut)
+async def sync_export(
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(runtime_settings),
+    _admin: dict = Depends(require_admin),
+) -> SyncExportOut:
+    try:
+        data = await export_roster(session, settings)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return SyncExportOut(**data)
+
+
+@router.post("/sync/import", response_model=SyncImportOut)
+async def sync_import(
+    body: SyncImportRequest,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(runtime_settings),
+    _admin: dict = Depends(require_admin),
+) -> SyncImportOut:
+    try:
+        data = await import_roster(
+            session,
+            settings,
+            ciphertext=body.ciphertext,
+            salt=body.salt,
+            passphrase=body.passphrase,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return SyncImportOut(**data)

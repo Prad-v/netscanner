@@ -263,6 +263,23 @@ final class APIClient: @unchecked Sendable {
         try await request("/devices/\(id)", method: "PATCH", body: ["is_trusted": trusted, "is_known": true])
     }
 
+    @discardableResult
+    func disposition(id: Int, action: String, confirm: Bool = true) async throws -> DispositionResult {
+        try await request("/devices/\(id)/disposition", method: "POST", body: [
+            "action": action,
+            "confirm": confirm,
+            "reason": "iOS companion disposition",
+        ])
+    }
+
+    func healthReport() async throws -> HealthReportPayload {
+        try await request("/reports/health")
+    }
+
+    func timeline(days: Int = 7) async throws -> [TimelineItem] {
+        try await request("/timeline?days=\(days)")
+    }
+
     func updateDevice(id: Int, fields: [String: Any]) async throws -> Device {
         try await request("/devices/\(id)", method: "PATCH", body: fields)
     }

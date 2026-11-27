@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 
 from app.config import Settings
@@ -10,6 +11,18 @@ from app.discovery import DiscoveredHost, normalize_mac
 from app.oui import vendor_from_mac
 
 logger = logging.getLogger(__name__)
+
+
+def _enrichment_from_info(info: dict, source: str) -> str | None:
+    notes: dict[str, str] = {"router_source": source}
+    for key in ("ssid", "ap", "wired", "signal", "router_client_id"):
+        if info.get(key):
+            notes[key if key != "wired" else "link"] = (
+                ("wired" if info.get("wired") == "1" else "wireless") if key == "wired" else info[key]
+            )
+    if len(notes) <= 1:
+        return None
+    return json.dumps({"notes": notes})
 
 
 async def fetch_router_hosts(settings: Settings) -> list[DiscoveredHost]:
@@ -46,7 +59,7 @@ async def fetch_router_hosts(settings: Settings) -> list[DiscoveredHost]:
                 hostname=hostname,
                 vendor=vendor,
                 protocols="dhcp,router",
-                enrichment=None,
+                enrichment=_enrichment_from_info(info, source),
                 source=source,
             )
         )

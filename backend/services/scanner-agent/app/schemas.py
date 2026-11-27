@@ -19,6 +19,7 @@ class ConsentResponse(BaseModel):
 class DeviceUpdate(BaseModel):
     is_known: bool | None = None
     is_trusted: bool | None = None
+    alert_muted: bool | None = None
     notes: str | None = None
     hostname: str | None = None
     display_name: str | None = None
@@ -30,6 +31,7 @@ class DeviceUpdate(BaseModel):
 
 class DeviceOut(BaseModel):
     id: int
+    stable_id: str | None = None
     mac: str
     ip: str
     hostname: str | None
@@ -43,6 +45,8 @@ class DeviceOut(BaseModel):
     protocols: str | None = None
     is_known: bool
     is_trusted: bool
+    alert_muted: bool = False
+    identity_confidence: float = 1.0
     notes: str | None
     first_seen: datetime
     last_seen: datetime
@@ -50,6 +54,26 @@ class DeviceOut(BaseModel):
     risk_score: float
 
     model_config = {"from_attributes": True}
+
+
+class MacHistoryOut(BaseModel):
+    mac: str
+    first_seen: str | None = None
+    last_seen: str | None = None
+
+
+class DispositionRequest(BaseModel):
+    action: Literal["trust", "block", "guest"]
+    confirm: bool = False
+    reason: str = "User disposition"
+    unmute: bool = True
+
+
+class DispositionOut(BaseModel):
+    device: DeviceOut
+    action: str
+    firewall_status: str | None = None
+    message: str
 
 
 class PresencePointOut(BaseModel):
@@ -64,6 +88,7 @@ class DeviceDetailOut(DeviceOut):
     recent_events: list["EventOut"] = []
     enrichment_json: dict[str, Any] | None = None
     presence: list[PresencePointOut] = []
+    mac_history: list[MacHistoryOut] = []
 
 
 class ExposureOut(BaseModel):
@@ -159,6 +184,9 @@ class OverviewOut(BaseModel):
     discovery_interval_sec: int = 1800
     probes_enabled: int = 7
     probes_total: int = 7
+    wan_up: bool | None = None
+    wan_latency_ms: float | None = None
+    dns_ok: bool | None = None
 
 
 class WifiCheckOut(BaseModel):
@@ -208,6 +236,22 @@ class AppSettingsOut(BaseModel):
     probe_mdns: bool = True
     probe_snmp: bool = True
     probe_smb: bool = True
+    notify_webhook_url: str = ""
+    notify_quiet_start_hour: int = -1
+    notify_quiet_end_hour: int = -1
+    notify_unknown_only: bool = False
+    report_interval_sec: int = 604800
+    webhook_secret: str = ""
+    webhook_secret_set: bool = False
+    webhook_secret_hint: str | None = None
+    mqtt_url: str = ""
+    mqtt_topic_prefix: str = "netscanner"
+    backup_webhook_url: str = ""
+    sync_passphrase: str = ""
+    sync_passphrase_set: bool = False
+    sync_passphrase_hint: str | None = None
+    wan_check_host: str = "1.1.1.1"
+    wan_check_dns: str = "dns.google"
     updated_at: str | None = None
     restart_required_fields: list[str] = []
 
@@ -238,6 +282,18 @@ class AppSettingsUpdate(BaseModel):
     probe_mdns: bool | None = None
     probe_snmp: bool | None = None
     probe_smb: bool | None = None
+    notify_webhook_url: str | None = None
+    notify_quiet_start_hour: int | None = Field(default=None, ge=-1, le=23)
+    notify_quiet_end_hour: int | None = Field(default=None, ge=-1, le=23)
+    notify_unknown_only: bool | None = None
+    report_interval_sec: int | None = Field(default=None, ge=3600, le=2592000)
+    webhook_secret: str | None = None
+    mqtt_url: str | None = None
+    mqtt_topic_prefix: str | None = None
+    backup_webhook_url: str | None = None
+    sync_passphrase: str | None = None
+    wan_check_host: str | None = None
+    wan_check_dns: str | None = None
 
 
 class AppSettingsSaveOut(BaseModel):
@@ -292,6 +348,75 @@ class IngestHostsRequest(BaseModel):
 class IngestHostsResponse(BaseModel):
     upserted: int
     subnet: str
+    message: str
+
+
+class PushRegisterRequest(BaseModel):
+    platform: str = Field(default="ntfy", max_length=32)
+    token: str = Field(..., min_length=4, max_length=512)
+    label: str | None = Field(default=None, max_length=128)
+
+
+class PushRegisterOut(BaseModel):
+    id: int
+    platform: str
+    label: str | None
+    message: str
+
+
+class HealthReportOut(BaseModel):
+    generated_at: str
+    summary: str
+    markdown: str
+    json_payload: dict[str, Any]
+
+
+class TimelineItemOut(BaseModel):
+    kind: str
+    id: int
+    device_id: int | None = None
+    title: str
+    detail: str
+    severity: str = "info"
+    created_at: str
+
+
+class HouseholdUserOut(BaseModel):
+    id: int
+    username: str
+    role: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class HouseholdUserCreate(BaseModel):
+    username: str = Field(..., min_length=2, max_length=64)
+    password: str = Field(..., min_length=8, max_length=128)
+    role: Literal["admin", "viewer"] = "viewer"
+
+
+class HouseholdUserUpdate(BaseModel):
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+    role: Literal["admin", "viewer"] | None = None
+
+
+class SyncExportOut(BaseModel):
+    format: str = "netscanner-roster-v1"
+    ciphertext: str
+    salt: str
+    message: str
+
+
+class SyncImportRequest(BaseModel):
+    ciphertext: str
+    salt: str
+    passphrase: str | None = None
+
+
+class SyncImportOut(BaseModel):
+    updated: int
+    created: int
     message: str
 
 

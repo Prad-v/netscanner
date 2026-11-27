@@ -48,19 +48,6 @@ struct AppLockView: View {
             .padding(.horizontal, 28)
             .padding(.top, 8)
 
-            if lock.preferredMethod == .apple {
-                SignInWithAppleButton(.signIn) {
-                    Task { await lock.unlock() }
-                } onCompletion: { _ in
-                    /* handled in unlock() */
-                }
-                .signInWithAppleButtonStyle(.white)
-                .frame(height: 48)
-                .padding(.horizontal, 28)
-                .opacity(0.001) // primary button triggers the same flow; keep for VoiceOver discoverability if needed
-                .accessibilityHidden(true)
-            }
-
             VStack(alignment: .leading, spacing: 8) {
                 Text("Unlock with")
                     .font(.caption.weight(.semibold))

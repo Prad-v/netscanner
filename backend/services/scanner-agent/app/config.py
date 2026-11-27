@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     # Optional HTTPS webhook for join/leave/online alerts (Slack/Discord/ntfy/etc.)
     # Example ntfy: https://ntfy.sh/your-netscanner-topic
     notify_webhook_url: str = ""
+    notify_quiet_start_hour: int = -1  # 0-23, -1 disables quiet hours
+    notify_quiet_end_hour: int = -1
+    notify_unknown_only: bool = False
 
     # Prefer router client list as inventory when firewall_provider is unifi|opnsense
     router_inventory: bool = True
@@ -70,6 +73,18 @@ class Settings(BaseSettings):
     probe_mdns: bool = True
     probe_snmp: bool = True
     probe_smb: bool = True
+
+    # Health report / automation
+    report_interval_sec: int = 604800
+    webhook_secret: str = ""
+    mqtt_url: str = ""
+    mqtt_topic_prefix: str = "netscanner"
+    backup_webhook_url: str = ""
+    sync_passphrase: str = ""
+
+    # WAN health check targets (consented egress probes only)
+    wan_check_host: str = "1.1.1.1"
+    wan_check_dns: str = "dns.google"
 
     @property
     def db_path(self) -> Path:

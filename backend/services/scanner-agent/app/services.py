@@ -33,6 +33,13 @@ from app.network_scope import (
     normalize_subnets,
     subnet_list,
 )
+from app.identity import (
+    ensure_stable_id,
+    find_soft_match,
+    list_mac_history,
+    new_stable_id,
+    record_mac_history,
+)
 from app.notify import notify_event
 from app.oui import brand_from_vendor, vendor_from_mac
 from app.risk import finding_for_exposure, finding_for_unknown_device, score_device
@@ -278,8 +285,47 @@ async def _apply_discovered_hosts(
                 await session.execute(select(Device).where(Device.ip == host.ip))
             ).scalar_one_or_none()
 
+        router_client_id = None
+        if host.enrichment:
+            try:
+                enr = json.loads(host.enrichment) if isinstance(host.enrichment, str) else {}
+                notes = (enr or {}).get("notes") or enr or {}
+                router_client_id = notes.get("router_client_id") or notes.get("unifi_id")
+            except Exception:
+                router_client_id = None
+
+        soft_matched = False
+        if existing is None:
+            match = await find_soft_match(
+                session,
+                ip=host.ip,
+                hostname=host.hostname,
+                vendor=vendor,
+                router_client_id=router_client_id,
+            )
+            if match is not None:
+                existing = match.device
+                soft_matched = True
+                old_mac = existing.mac
+                await ensure_stable_id(existing)
+                if old_mac and old_mac != mac:
+                    await record_mac_history(session, device_id=existing.id, mac=old_mac)
+                existing.mac = mac
+                existing.identity_confidence = match.confidence
+                await add_event(
+                    session,
+                    device_id=existing.id,
+                    event_type="identity_merged",
+                    message=(
+                        f"MAC {mac} linked to {_device_label(existing)} "
+                        f"(confidence {match.confidence:.2f}; {match.reason})"
+                    ),
+                    severity="info",
+                )
+
         if existing is None:
             device = Device(
+                stable_id=new_stable_id(),
                 mac=mac,
                 ip=host.ip,
                 hostname=host.hostname,
@@ -292,12 +338,15 @@ async def _apply_discovered_hosts(
                 enrichment=host.enrichment,
                 is_known=False,
                 is_trusted=False,
+                alert_muted=False,
+                identity_confidence=1.0,
                 first_seen=now,
                 last_seen=now,
                 online=True,
             )
             session.add(device)
             await session.flush()
+            await record_mac_history(session, device_id=device.id, mac=mac)
             msg = f"New device discovered: {_device_label(device)} ({mac})"
             await add_event(
                 session,
@@ -328,16 +377,23 @@ async def _apply_discovered_hosts(
                         "mac": device.mac,
                         "hostname": device.hostname,
                         "display_name": device.display_name,
+                        "is_known": False,
+                        "alert_muted": False,
+                        "stable_id": device.stable_id,
                     },
                 )
             )
             seen_ids.append(device.id)
         else:
             was_offline = not existing.online
+            await ensure_stable_id(existing)
             existing.ip = host.ip
             # Prefer real MACs over locally-administered placeholders.
             if mac and (not mac.startswith("02:00:00") or existing.mac.startswith("02:00:00")):
+                if existing.mac != mac:
+                    await record_mac_history(session, device_id=existing.id, mac=existing.mac)
                 existing.mac = mac
+            await record_mac_history(session, device_id=existing.id, mac=existing.mac)
             if host.hostname:
                 # Always refresh protocol hostname; custom labels live in display_name.
                 existing.hostname = host.hostname
@@ -356,9 +412,11 @@ async def _apply_discovered_hosts(
                 existing.protocols = host.protocols
             if host.enrichment:
                 existing.enrichment = host.enrichment
+            if not soft_matched and existing.identity_confidence < 1.0:
+                existing.identity_confidence = min(1.0, existing.identity_confidence + 0.05)
             existing.last_seen = now
             existing.online = True
-            if was_offline:
+            if was_offline and not soft_matched:
                 msg = f"Device back online: {_device_label(existing)}"
                 await add_event(
                     session,
@@ -378,6 +436,9 @@ async def _apply_discovered_hosts(
                             "mac": existing.mac,
                             "hostname": existing.hostname,
                             "display_name": existing.display_name,
+                            "is_known": existing.is_known,
+                            "alert_muted": bool(getattr(existing, "alert_muted", False)),
+                            "stable_id": existing.stable_id,
                         },
                     )
                 )
@@ -414,6 +475,9 @@ async def _apply_discovered_hosts(
                         "mac": device.mac,
                         "hostname": device.hostname,
                         "display_name": device.display_name,
+                        "is_known": device.is_known,
+                        "alert_muted": bool(getattr(device, "alert_muted", False)),
+                        "stable_id": device.stable_id,
                     },
                 )
             )
@@ -469,6 +533,11 @@ async def _merge_dhcp_into_hosts(
                     notes["dhcp_hostname"] = hint["hostname"]
                 if hint.get("mac"):
                     notes["dhcp_mac"] = hint["mac"]
+                for key in ("ssid", "ap", "signal", "router_client_id"):
+                    if hint.get(key):
+                        notes[key] = hint[key]
+                if hint.get("wired") is not None:
+                    notes["link"] = "wired" if hint.get("wired") == "1" else "wireless"
                 blob["protocols"] = parts
                 enrichment = json.dumps(blob)
             except Exception:
@@ -594,6 +663,28 @@ async def upsert_discovery(session: AsyncSession, settings: Settings) -> list[De
                 "source": "agent-discovery",
             },
         )
+        try:
+            from app.mqtt_pub import publish_roster
+
+            await publish_roster(
+                settings,
+                [
+                    {
+                        "id": d.id,
+                        "stable_id": d.stable_id,
+                        "ip": d.ip,
+                        "mac": d.mac,
+                        "hostname": d.hostname,
+                        "display_name": d.display_name,
+                        "online": d.online,
+                        "is_known": d.is_known,
+                        "is_trusted": d.is_trusted,
+                    }
+                    for d in devices
+                ],
+            )
+        except Exception:
+            logger.debug("mqtt publish skipped", exc_info=True)
         return list(
             (await session.execute(select(Device).order_by(Device.risk_score.desc()))).scalars().all()
         )
@@ -816,12 +907,236 @@ async def run_monitor_pass(session: AsyncSession, settings: Settings) -> None:
         await upsert_discovery(session, settings)
     except PermissionError:
         return
+    # Linger finding for unknowns online > 24h without disposition
+    linger_cut = datetime.utcnow() - timedelta(hours=24)
+    unknowns = (
+        await session.execute(
+            select(Device).where(Device.is_known.is_(False), Device.online.is_(True), Device.first_seen < linger_cut)
+        )
+    ).scalars().all()
+    for device in unknowns:
+        existing = (
+            await session.execute(
+                select(Finding).where(
+                    Finding.device_id == device.id,
+                    Finding.title == "Unknown device still present",
+                    Finding.status == "open",
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is None:
+            session.add(
+                Finding(
+                    device_id=device.id,
+                    title="Unknown device still present",
+                    detail=f"{_device_label(device)} ({device.ip}) has been unknown for over 24h.",
+                    severity="medium",
+                    recommended_action="Open the device and choose Trust, Guest, or Block.",
+                    status="open",
+                )
+            )
     cutoff = datetime.utcnow() - timedelta(days=settings.history_days)
     presence_cutoff = datetime.utcnow() - timedelta(days=settings.presence_days)
     await session.execute(delete(DeviceEvent).where(DeviceEvent.created_at < cutoff))
     await session.execute(delete(PresenceSample).where(PresenceSample.bucket_hour < presence_cutoff))
     await session.execute(delete(ScanRun).where(ScanRun.started_at < cutoff))
     await session.commit()
+
+
+async def apply_disposition(
+    session: AsyncSession,
+    settings: Settings,
+    *,
+    device_id: int,
+    action: str,
+    confirm: bool,
+    reason: str,
+    unmute: bool = True,
+) -> dict[str, Any]:
+    from app.firewall.factory import get_firewall_provider
+
+    device = await session.get(Device, device_id)
+    if not device:
+        raise LookupError("Device not found")
+    action = action.lower().strip()
+    fw_status = None
+    message = ""
+
+    if action == "trust":
+        device.is_known = True
+        device.is_trusted = True
+        if unmute:
+            device.alert_muted = False
+        message = f"Trusted {_device_label(device)}"
+        await add_event(session, device_id=device.id, event_type="disposition_trust", message=message, severity="info")
+        # Resolve open unknown findings
+        findings = (
+            await session.execute(
+                select(Finding).where(Finding.device_id == device.id, Finding.status == "open")
+            )
+        ).scalars().all()
+        for f in findings:
+            if "unknown" in f.title.lower() or "still present" in f.title.lower():
+                f.status = "resolved"
+                f.updated_at = datetime.utcnow()
+    elif action == "guest":
+        device.is_known = True
+        device.is_trusted = False
+        message = f"Marked {_device_label(device)} as guest"
+        await add_event(session, device_id=device.id, event_type="disposition_guest", message=message, severity="info")
+        if confirm:
+            provider = get_firewall_provider()
+            result = await provider.pause_mac(device.mac, reason or "Guest disposition")
+            fw_status = "applied" if result.ok else "failed"
+            await record_firewall_action(
+                session,
+                device_id=device.id,
+                action="pause_mac",
+                target=device.mac,
+                status=fw_status,
+                provider_response=result.message,
+                confirmed=True,
+            )
+            if not result.ok:
+                message += f" (firewall pause unavailable: {result.message})"
+        else:
+            fw_status = "label_only"
+            message += " (label only; confirm=true to pause on firewall)"
+    elif action == "block":
+        device.is_known = True
+        device.is_trusted = False
+        if not confirm:
+            raise PermissionError("confirm=true required to block")
+        provider = get_firewall_provider()
+        # Prefer MAC quarantine; also attempt IP block
+        q = await provider.quarantine_mac(device.mac, reason or "Block disposition")
+        b = await provider.block_ip(device.ip, reason or "Block disposition")
+        ok = q.ok or b.ok
+        fw_status = "applied" if ok else "failed"
+        detail = f"quarantine={q.message}; block={b.message}"
+        await record_firewall_action(
+            session,
+            device_id=device.id,
+            action="block_disposition",
+            target=f"{device.ip}/{device.mac}",
+            status=fw_status,
+            provider_response=detail,
+            confirmed=True,
+        )
+        message = f"Blocked {_device_label(device)}" if ok else f"Block failed: {detail}"
+        await add_event(
+            session,
+            device_id=device.id,
+            event_type="disposition_block",
+            message=message,
+            severity="high" if ok else "medium",
+        )
+        findings = (
+            await session.execute(
+                select(Finding).where(Finding.device_id == device.id, Finding.status == "open")
+            )
+        ).scalars().all()
+        for f in findings:
+            f.status = "blocked" if ok else f.status
+            f.updated_at = datetime.utcnow()
+    else:
+        raise ValueError("action must be trust|block|guest")
+
+    await session.commit()
+    await session.refresh(device)
+    return {
+        "device": device,
+        "action": action,
+        "firewall_status": fw_status,
+        "message": message,
+    }
+
+
+async def investigation_timeline(
+    session: AsyncSession,
+    *,
+    since: datetime | None = None,
+    until: datetime | None = None,
+    device_id: int | None = None,
+    limit: int = 200,
+) -> list[dict[str, Any]]:
+    since = since or (datetime.utcnow() - timedelta(days=7))
+    until = until or datetime.utcnow()
+    items: list[dict[str, Any]] = []
+
+    ev_q = select(DeviceEvent).where(DeviceEvent.created_at >= since, DeviceEvent.created_at <= until)
+    if device_id is not None:
+        ev_q = ev_q.where(DeviceEvent.device_id == device_id)
+    for e in (await session.execute(ev_q.order_by(DeviceEvent.created_at.desc()).limit(limit))).scalars():
+        items.append(
+            {
+                "kind": "event",
+                "id": e.id,
+                "device_id": e.device_id,
+                "title": e.event_type,
+                "detail": e.message,
+                "severity": e.severity,
+                "created_at": e.created_at.isoformat() + "Z",
+            }
+        )
+
+    f_q = select(Finding).where(Finding.created_at >= since, Finding.created_at <= until)
+    if device_id is not None:
+        f_q = f_q.where(Finding.device_id == device_id)
+    for f in (await session.execute(f_q.order_by(Finding.created_at.desc()).limit(limit))).scalars():
+        items.append(
+            {
+                "kind": "finding",
+                "id": f.id,
+                "device_id": f.device_id,
+                "title": f.title,
+                "detail": f.detail,
+                "severity": f.severity,
+                "created_at": f.created_at.isoformat() + "Z",
+            }
+        )
+
+    a_q = select(FirewallAction).where(
+        FirewallAction.created_at >= since, FirewallAction.created_at <= until
+    )
+    if device_id is not None:
+        a_q = a_q.where(FirewallAction.device_id == device_id)
+    for a in (await session.execute(a_q.order_by(FirewallAction.created_at.desc()).limit(limit))).scalars():
+        items.append(
+            {
+                "kind": "firewall",
+                "id": a.id,
+                "device_id": a.device_id,
+                "title": a.action,
+                "detail": f"{a.target} · {a.status} · {a.provider_response or ''}",
+                "severity": "high" if a.status == "applied" else "info",
+                "created_at": a.created_at.isoformat() + "Z",
+            }
+        )
+
+    if device_id is None:
+        for r in (
+            await session.execute(
+                select(ScanRun)
+                .where(ScanRun.started_at >= since, ScanRun.started_at <= until)
+                .order_by(ScanRun.started_at.desc())
+                .limit(limit)
+            )
+        ).scalars():
+            items.append(
+                {
+                    "kind": "scan",
+                    "id": r.id,
+                    "device_id": None,
+                    "title": f"scan:{r.scan_type}",
+                    "detail": f"{r.status} · devices={r.device_count} · {r.source}",
+                    "severity": "info" if r.status == "success" else "medium",
+                    "created_at": r.started_at.isoformat() + "Z",
+                }
+            )
+
+    items.sort(key=lambda x: x["created_at"], reverse=True)
+    return items[:limit]
 
 
 async def overview(session: AsyncSession, settings: Settings) -> dict:
@@ -878,7 +1193,22 @@ async def overview(session: AsyncSession, settings: Settings) -> dict:
             if getattr(settings, name, True)
         ),
         "probes_total": 7,
+        "wan_up": None,
+        "wan_latency_ms": None,
+        "dns_ok": None,
     }
+
+
+async def overview_with_wan(session: AsyncSession, settings: Settings) -> dict:
+    from app.wan_health import latest_wan
+
+    data = await overview(session, settings)
+    wan = await latest_wan(session)
+    if wan:
+        data["wan_up"] = wan.get("wan_up")
+        data["wan_latency_ms"] = wan.get("wan_latency_ms")
+        data["dns_ok"] = wan.get("dns_ok")
+    return data
 
 
 async def record_firewall_action(

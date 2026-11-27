@@ -28,7 +28,14 @@ This will:
 | `IOS_DEVICE_UDID` | Force a specific hardware UDID |
 | `NETSCANNER_DEVELOPMENT_TEAM` | Force signing Team ID |
 
-On first launch the app exchanges the API token for a JWT session in the Keychain (see [jwt-auth.md](jwt-auth.md)). Allow **Local Network** when prompted.
+On first launch the app is **locked** until Face ID / passcode, Sign in with Apple, or Google succeeds (see [mobile-app-lock.md](mobile-app-lock.md)). Allow **Local Network** and **Face ID** when prompted. After unlock, the app exchanges the API token for a JWT session in the Keychain (see [jwt-auth.md](jwt-auth.md)).
+
+Optional Google unlock:
+
+```bash
+export NETSCANNER_GOOGLE_IOS_CLIENT_ID="your-ios-oauth-client.apps.googleusercontent.com"
+make device
+```
 
 ### First-time provisioning tip
 

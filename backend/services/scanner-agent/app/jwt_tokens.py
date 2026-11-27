@@ -36,17 +36,20 @@ def issue_token_pair(
     subject: str = "companion",
     client_id: str | None = None,
     device_name: str | None = None,
+    role: str = "admin",
 ) -> dict[str, Any]:
     if not settings.jwt_enabled:
         raise JwtError("JWT auth is disabled")
     key = jwt_signing_key(settings)
     now = _now()
     jti = secrets.token_urlsafe(16)
+    role_norm = role if role in {"admin", "viewer"} else "admin"
     base_claims = {
         "iss": settings.jwt_issuer,
         "sub": subject or "companion",
         "iat": int(now.timestamp()),
         "jti": jti,
+        "role": role_norm,
     }
     if client_id:
         base_claims["cid"] = client_id
@@ -72,6 +75,7 @@ def issue_token_pair(
         "token_type": "bearer",
         "expires_in": int((access_exp - now).total_seconds()),
         "refresh_expires_in": int((refresh_exp - now).total_seconds()),
+        "role": role_norm,
     }
 
 
@@ -101,4 +105,5 @@ def refresh_access_token(settings: Settings, refresh_token: str) -> dict[str, An
         subject=str(claims.get("sub") or "companion"),
         client_id=claims.get("cid"),
         device_name=claims.get("device"),
+        role=str(claims.get("role") or "admin"),
     )

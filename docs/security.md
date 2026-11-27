@@ -27,5 +27,9 @@ NetScanner is designed for **home-network defense**, not offense.
 
 ## Privacy
 
+See [privacy.md](privacy.md) for the data map and what can leave the LAN.
+
+## Privacy (summary)
+
 Device history is stored locally in SQLite under `NETSCANNER_DATA_DIR`.
 Retention defaults to `NETSCANNER_HISTORY_DAYS=90`.

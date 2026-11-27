@@ -14,6 +14,7 @@ class Device(Base):
     __tablename__ = "devices"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    stable_id: Mapped[str | None] = mapped_column(String(36), unique=True, index=True, nullable=True)
     mac: Mapped[str] = mapped_column(String(32), unique=True, index=True)
     ip: Mapped[str] = mapped_column(String(64), index=True)
     hostname: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -28,6 +29,8 @@ class Device(Base):
     enrichment: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON blob of probe notes
     is_known: Mapped[bool] = mapped_column(Boolean, default=False)
     is_trusted: Mapped[bool] = mapped_column(Boolean, default=False)
+    alert_muted: Mapped[bool] = mapped_column(Boolean, default=False)
+    identity_confidence: Mapped[float] = mapped_column(Float, default=1.0)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     first_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
@@ -36,6 +39,24 @@ class Device(Base):
 
     exposures: Mapped[list["Exposure"]] = relationship(back_populates="device", cascade="all, delete-orphan")
     events: Mapped[list["DeviceEvent"]] = relationship(back_populates="device", cascade="all, delete-orphan")
+    mac_history: Mapped[list["DeviceMacHistory"]] = relationship(
+        back_populates="device", cascade="all, delete-orphan"
+    )
+
+
+class DeviceMacHistory(Base):
+    """MAC addresses previously associated with a stable device identity."""
+
+    __tablename__ = "device_mac_history"
+    __table_args__ = (UniqueConstraint("device_id", "mac", name="uq_device_mac_hist"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    mac: Mapped[str] = mapped_column(String(32), index=True)
+    first_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    device: Mapped["Device"] = relationship(back_populates="mac_history")
 
 
 class Exposure(Base):
@@ -163,7 +184,57 @@ class AppSettings(Base):
     probe_mdns: Mapped[bool] = mapped_column(Boolean, default=True)
     probe_snmp: Mapped[bool] = mapped_column(Boolean, default=True)
     probe_smb: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_webhook_url: Mapped[str] = mapped_column(String(512), default="")
+    notify_quiet_start_hour: Mapped[int] = mapped_column(Integer, default=-1)  # -1 = off
+    notify_quiet_end_hour: Mapped[int] = mapped_column(Integer, default=-1)
+    notify_unknown_only: Mapped[bool] = mapped_column(Boolean, default=False)
+    report_interval_sec: Mapped[int] = mapped_column(Integer, default=604800)  # weekly
+    webhook_secret: Mapped[str] = mapped_column(String(512), default="")
+    mqtt_url: Mapped[str] = mapped_column(String(512), default="")
+    mqtt_topic_prefix: Mapped[str] = mapped_column(String(128), default="netscanner")
+    backup_webhook_url: Mapped[str] = mapped_column(String(512), default="")
+    sync_passphrase: Mapped[str] = mapped_column(String(512), default="")
+    wan_check_host: Mapped[str] = mapped_column(String(255), default="1.1.1.1")
+    wan_check_dns: Mapped[str] = mapped_column(String(255), default="dns.google")
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class PushToken(Base):
+    """Companion push / ntfy registration tokens."""
+
+    __tablename__ = "push_tokens"
+    __table_args__ = (UniqueConstraint("platform", "token", name="uq_push_platform_token"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    platform: Mapped[str] = mapped_column(String(32), default="ntfy")  # ntfy|ios|android|macos
+    token: Mapped[str] = mapped_column(String(512))
+    label: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class HouseholdUser(Base):
+    __tablename__ = "household_users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16), default="viewer")  # admin|viewer
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class WanSample(Base):
+    """Periodic WAN / DNS health samples."""
+
+    __tablename__ = "wan_samples"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sampled_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    wan_up: Mapped[bool] = mapped_column(Boolean, default=False)
+    dns_ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    latency_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class ScanRun(Base):

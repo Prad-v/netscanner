@@ -1,14 +1,17 @@
-"""Background monitor loops for discovery / exposure / retention."""
+"""Background monitor loops for discovery / exposure / retention / WAN / reports."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
 
+from app import services
 from app.config import Settings
 from app.db import session_factory
-from app import services
+from app.notify import notify_event
+from app.report import build_health_report
 from app.runtime_settings import current_settings, load_runtime_settings
+from app.wan_health import sample_wan
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +28,8 @@ class MonitorScheduler:
             asyncio.create_task(self._loop("discovery", "discovery_interval_sec", self._discovery)),
             asyncio.create_task(self._loop("exposure", "exposure_interval_sec", self._exposure)),
             asyncio.create_task(self._loop("monitor", "monitor_interval_sec", self._monitor)),
+            asyncio.create_task(self._loop("wan", "monitor_interval_sec", self._wan)),
+            asyncio.create_task(self._loop("report", "report_interval_sec", self._report)),
         ]
         logger.info("Monitor scheduler started")
 
@@ -42,7 +47,7 @@ class MonitorScheduler:
 
     async def _loop(self, name: str, interval_attr: str, coro_factory) -> None:
         # Stagger startup slightly
-        await asyncio.sleep(2)
+        await asyncio.sleep(2 if name != "report" else 15)
         while not self._stop.is_set():
             try:
                 await coro_factory()
@@ -80,3 +85,21 @@ class MonitorScheduler:
         settings = await self._effective()
         async with session_factory()() as session:
             await services.run_monitor_pass(session, settings)
+
+    async def _wan(self) -> None:
+        settings = await self._effective()
+        async with session_factory()() as session:
+            await sample_wan(session, settings)
+
+    async def _report(self) -> None:
+        settings = await self._effective()
+        async with session_factory()() as session:
+            report = await build_health_report(session, settings)
+            await notify_event(
+                settings,
+                event_type="health_report",
+                message=report["summary"],
+                severity="info",
+                device={"markdown": report["markdown"], "json": report["json_payload"]},
+                force=True,
+            )

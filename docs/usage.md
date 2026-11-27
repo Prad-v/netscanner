@@ -17,7 +17,7 @@ This will:
 
 Paste `NETSCANNER_API_TOKEN` from `.env` once in the UI. Re-scan anytime with `make discover`.
 
-Use the dashboard **Settings** tab to change subnet, cadence, enrichment probes, firewall, and demo flags — values persist in SQLite (`app_settings`). **Scan history** lists discovery/exposure runs from `scan_runs`. See [settings-and-sqlite.md](settings-and-sqlite.md).
+Use the dashboard **Settings** tab to change subnet, cadence, enrichment probes, alerts, firewall, and demo flags — values persist in SQLite (`app_settings`). **Health** / **Timeline** cover weekly-style reports and investigation. See [settings-and-sqlite.md](settings-and-sqlite.md) and [commercial-features.md](commercial-features.md).
 
 The dashboard UI includes a live status chip, clickable metric filters, a slide-over device drawer, toast feedback, and auto-refresh every 45s while the Dashboard tab is open.
 

@@ -22,6 +22,9 @@ export type Overview = {
   last_scan_source?: string | null;
   last_scan_count?: number;
   wifi_ssid?: string | null;
+  wan_up?: boolean | null;
+  wan_latency_ms?: number | null;
+  dns_ok?: boolean | null;
 };
 
 export type Device = {
@@ -311,6 +314,33 @@ export class NetScannerClient {
     return this.request<Device>(`/devices/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ is_trusted: trusted, is_known: true }),
+    });
+  }
+
+  disposition(id: number, action: "trust" | "guest" | "block", confirm = true) {
+    return this.request<{ device: Device; action: string; message: string }>(
+      `/devices/${id}/disposition`,
+      {
+        method: "POST",
+        body: JSON.stringify({ action, confirm, reason: "Companion disposition" }),
+      },
+    );
+  }
+
+  healthReport() {
+    return this.request<{ summary: string; markdown: string }>("/reports/health");
+  }
+
+  timeline(days = 7) {
+    return this.request<
+      { kind: string; title: string; detail: string; created_at: string; device_id?: number }[]
+    >(`/timeline?days=${days}`);
+  }
+
+  registerPush(platform: string, token: string, label?: string) {
+    return this.request("/push/register", {
+      method: "POST",
+      body: JSON.stringify({ platform, token, label }),
     });
   }
 

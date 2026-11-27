@@ -79,4 +79,27 @@ def build_wifi_checklist(settings: Settings) -> list[WifiCheck]:
             action="Disable remote admin; use unique admin password; keep firmware updated.",
         )
     )
+    wan_up = getattr(settings, "_wan_up_hint", None)
+    dns_ok = getattr(settings, "_dns_ok_hint", None)
+    latency = getattr(settings, "_wan_latency_hint", None)
+    if wan_up is None:
+        checks.append(
+            WifiCheck(
+                id="wan",
+                title="Internet / WAN",
+                status="unknown",
+                detail="No WAN sample yet (runs with the monitor loop).",
+                action="Wait for the next monitor cycle or open Health.",
+            )
+        )
+    else:
+        checks.append(
+            WifiCheck(
+                id="wan",
+                title="Internet / WAN",
+                status="ok" if wan_up and dns_ok else "fail",
+                detail=f"wan_up={wan_up} dns_ok={dns_ok} latency_ms={latency}",
+                action="If WAN is down, check modem/router uplink and DNS settings.",
+            )
+        )
     return checks

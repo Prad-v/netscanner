@@ -72,6 +72,12 @@ The dashboard can keep using `X-API-Token`; both work on the same routes.
 
 `NETSCANNER_API_TOKEN` remains the bootstrap secret and is **not** moved into SQLite.
 
+## Household users
+
+When users exist (`POST /api/v1/users`), `POST /api/v1/auth/token` accepts JSON `{ "username", "password" }` and returns a JWT with `role` (`admin`|`viewer`). Viewers cannot change settings, firewall, disposition, or sync.
+
+API-token bootstrap still issues an **admin** JWT.
+
 ## Mobile clients
 
 - **Expo / TypeScript**: `mobile/shared/netscannerClient.ts` — `loginWithApiToken()` then auto-refresh on 401.
